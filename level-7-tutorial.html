@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 7 — Methodologies</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;--bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;--text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;--yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;--pink:#f5c2e7;--border:#313244;--sidebar-width:280px}
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--blue)}
+  .main{display:flex;flex:1;overflow:hidden}
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--blue);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+  .sidebar-list{flex:1;overflow-y:auto;padding:8px}
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--blue)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+  .plugin-icon{font-size:16px;flex-shrink:0;width:22px;text-align:center}
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--blue);color:var(--bg-tertiary)}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .content-body{flex:1;display:flex;overflow:hidden}
+  .demo-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+  .demo-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .demo-area{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg-primary)}
+  .editor-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+
+  /* Method cards */
+  .method-card{background:var(--bg-surface);border:2px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;cursor:pointer;transition:all .2s}
+  .method-card:hover{border-color:var(--accent-dim)}
+  .method-card.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(180,190,254,.15)}
+  .method-card .mc-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .method-card .mc-icon{font-size:24px}
+  .method-card .mc-name{font-size:15px;font-weight:700}
+  .method-card .mc-author{font-size:11px;color:var(--text-muted)}
+  .method-card .mc-desc{font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:10px}
+  .method-card .mc-pros,.method-card .mc-cons{font-size:11px;margin-bottom:4px}
+  .method-card .mc-pros span{color:var(--green)}.method-card .mc-cons span{color:var(--red)}
+
+  /* Flow diagram */
+  .flow-diagram{display:flex;align-items:center;gap:8px;padding:16px;background:var(--bg-surface);border-radius:8px;margin-bottom:12px;overflow-x:auto}
+  .flow-step{min-width:100px;padding:10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:8px;text-align:center;font-size:11px;flex-shrink:0}
+  .flow-step .fs-icon{font-size:20px;margin-bottom:4px}
+  .flow-step .fs-label{font-weight:600;color:var(--text-primary)}
+  .flow-step .fs-desc{color:var(--text-muted);margin-top:2px;font-size:10px}
+  .flow-arrow{color:var(--accent);font-size:18px;flex-shrink:0}
+
+  /* Folder tree */
+  .folder-tree{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8}
+  .ft-folder{color:var(--yellow);font-weight:600}.ft-file{color:var(--text-secondary)}.ft-comment{color:var(--text-muted);font-style:italic}
+
+  /* Comparison table */
+  .cmp-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}
+  .cmp-table th{padding:8px 10px;text-align:left;background:var(--bg-secondary);color:var(--accent);font-weight:600;border-bottom:1px solid var(--border)}
+  .cmp-table td{padding:8px 10px;border-bottom:1px solid rgba(49,50,68,.5);color:var(--text-secondary)}
+  .cmp-table td:first-child{color:var(--text-primary);font-weight:500}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+<div class="titlebar"><div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div><a href="index.html" class="back-btn">&larr; All Levels</a><div class="titlebar-text"><span>Obsidian</span> &mdash; Level 7: Methodologies &mdash; Interactive Tutorial</div><div style="width:52px"></div></div>
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-header"><h2>Methods</h2><span class="level-badge">Level 7 &mdash; Thinking</span></div>
+    <div class="sidebar-progress"><div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0 / 8 completed</div></div>
+    <div class="sidebar-list" id="lessonList"></div>
+  </div>
+  <div class="content">
+    <div class="lesson-header"><h1 id="lessonTitle">Methodologies</h1><p id="lessonDesc">Frameworks for organizing thought.</p></div>
+    <div class="instructions-bar"><span id="taskIcon">&#9997;&#65039;</span><span class="task-text" id="taskText">Pick a lesson.</span><span id="resultArea"></span><button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button><button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button><button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button></div>
+    <div class="content-body">
+      <div class="demo-pane"><div class="pane-tab"><span class="icon" style="color:var(--blue)">&#128218;</span> <span id="demoLabel">Visual Guide</span></div><div class="demo-area" id="demoArea"></div></div>
+      <div class="editor-pane"><div class="pane-tab"><span class="icon" style="color:var(--blue)">&#9998;</span> <span id="currentFileName" style="color:var(--blue)">Notes</span></div><textarea class="editor-textarea" id="editor" spellcheck="false"></textarea></div>
+    </div>
+  </div>
+</div>
+<div class="statusbar"><div id="wordCount">0 words</div><div style="flex:1"></div><div>Choose what fits your brain</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const lessons=[
+  // Zettelkasten
+  {section:"7.1 Zettelkasten",id:"zk-atomic",title:"Atomic Notes",icon:"\u269B\uFE0F",
+  desc:'Zettelkasten\'s core principle: <strong>one idea per note</strong>. Notes should be self-contained, written in your own words, and connected by links. Named after Niklas Luhmann\'s 90,000-card system.',
+  task:'Write 3+ atomic notes: each about ONE idea, in your own words, with links to related notes.',
+  demoType:"zettel-flow",
+  starter:"# Zettelkasten: Atomic Notes\n\n## Note 1: What Makes a Good Atomic Note\nA good atomic note contains exactly one idea, explained clearly enough that you'd understand it in 5 years without context. It's written in YOUR words, not copied from a source.\n\nRelated: [[Why Rewriting Matters]] [[Note Size Guidelines]]\n\n## Note 2: Why Rewriting Matters\nRewriting a concept in your own words forces you to understand it. If you can't explain it simply, you don't understand it yet. Copy-paste is storage. Rewriting is thinking.\n\nRelated: [[What Makes a Good Atomic Note]] [[Elaboration Effect]]\n\n## Note 3: Connection Over Collection\nThe value of a note system isn't how many notes you have — it's how many connections exist between them. An isolated brilliant note is less useful than a well-connected mediocre one.\n\nRelated: [[What Makes a Good Atomic Note]] [[Serendipity Through Linking]]\n\n## Anti-Patterns\n- Notes that are just quotes (no thinking)\n- Notes with 5 ideas crammed together\n- Notes that only make sense in original context\n- Notes with no outgoing links\n",
+  verify:(t)=>{const notes=t.match(/^## Note \d+/gm)||t.match(/^## .{10,}/gm)||[];const links=(t.match(/\[\[/g)||[]).length;if(notes.length>=3&&links>=4)return{pass:true,msg:`${notes.length} atomic notes with ${links} connections!`};return{pass:false,msg:`Need 3+ notes (## headings) with 4+ [[links]]. Found ${notes.length} notes, ${links} links.`}}},
+
+  {section:"7.1 Zettelkasten",id:"zk-types",title:"Note Types & Flow",icon:"\uD83D\uDCDD",
+  desc:'Three note types: <strong>Fleeting</strong> (quick captures, temporary), <strong>Literature</strong> (summaries from sources), <strong>Permanent</strong> (your own refined ideas). Notes flow from fleeting \u2192 literature \u2192 permanent.',
+  task:'Create one example of each note type and describe the flow between them.',
+  demoType:"note-types",
+  starter:"# Zettelkasten Note Types\n\n## Fleeting Note (Inbox)\nCaptured: 2026-03-24 during podcast\n\n\"Something about spaced repetition improving long-term retention by 200%\"\n\nSource: Huberman Lab episode on learning\nAction: Research and convert to literature note\n\n---\n\n## Literature Note (Source Summary)\nSource: Huberman Lab — \"Science of Learning\"\n\nKey claims:\n1. Spaced repetition improves retention 2-3x vs massed practice\n2. Testing yourself is more effective than re-reading\n3. Sleep between study sessions consolidates memory\n\nMy thoughts: This connects to why daily review works in Obsidian.\n\nAction: Extract atomic permanent notes from claims above.\n\n---\n\n## Permanent Note (My Idea)\n### Spaced Repetition Is the Core of a Note System\n\nA note system that you revisit at intervals is fundamentally a spaced repetition system. Each time you encounter a linked note, you're reinforcing the connection. This is why MOCs work — they create natural review intervals as you navigate through them.\n\nRelated: [[Testing Effect]] [[Why Daily Notes Work]] [[MOC as Review]]\n\n---\n\n## The Flow\nFleeting (raw capture) → Literature (processed source) → Permanent (your thinking)\n\nFleeting notes should be processed within 24-48 hours or archived.\nLiterature notes are reference — permanent notes are insight.\n",
+  verify:(t)=>{const hasFleeting=/fleeting/i.test(t);const hasLit=/literature/i.test(t);const hasPerm=/permanent/i.test(t);const hasFlow=/flow|arrow|\u2192|capture.*process/i.test(t);if(hasFleeting&&hasLit&&hasPerm&&hasFlow)return{pass:true,msg:"All 3 note types + flow documented!"};const m=[];if(!hasFleeting)m.push("fleeting");if(!hasLit)m.push("literature");if(!hasPerm)m.push("permanent");if(!hasFlow)m.push("flow description");return{pass:false,msg:`Need: ${m.join(", ")}`}}},
+
+  // PARA
+  {section:"7.2 PARA Method",id:"para-overview",title:"Projects, Areas, Resources, Archive",icon:"\uD83D\uDCC1",
+  desc:'<strong>PARA</strong> (Tiago Forte): organize by <em>actionability</em>, not topic. <strong>Projects</strong> = active goals with deadlines. <strong>Areas</strong> = ongoing responsibilities. <strong>Resources</strong> = reference by topic. <strong>Archive</strong> = inactive from the above.',
+  task:'Create a PARA structure for your life. List items in each of the 4 categories.',
+  demoType:"para-visual",
+  starter:"# My PARA Structure\n\n## 1. Projects (active, have a deadline)\n- Obsidian Vault Setup — due: end of March\n- Recipe App MVP — due: April 15\n- Blog Redesign — due: April 1\n- Tax Filing 2025 — due: April 15\n\n## 2. Areas (ongoing, no end date)\n- Health & Fitness\n- Career Development\n- Home Management\n- Personal Finance\n- Side Projects\n- Learning & Education\n\n## 3. Resources (reference, by topic)\n- Programming (PHP, React, Python)\n- Cooking Recipes\n- Book Notes\n- AI/ML Research\n- Tool Documentation\n\n## 4. Archive (inactive)\n- Completed projects move here\n- Paused areas with no current activity\n- Outdated resources\n\n## How items flow\n- New project → Projects/\n- Project finishes → Archive/\n- Area of life → Areas/ (stays forever)\n- Reference material → Resources/\n- Anything inactive → Archive/\n\n## PARA vs Zettelkasten\n- PARA: organized by actionability (what to DO)\n- Zettelkasten: organized by connections (what to THINK)\n- They can complement each other\n",
+  verify:(t)=>{const cats=['project','area','resource','archive'].filter(c=>t.toLowerCase().includes(c));const items=(t.match(/^- .+/gm)||[]).length;if(cats.length>=4&&items>=12)return{pass:true,msg:`All 4 PARA categories with ${items} items!`};return{pass:false,msg:`Need all 4 PARA categories with 12+ items. Found ${cats.length} categories, ${items} items.`}}},
+
+  {section:"7.2 PARA Method",id:"para-obsidian",title:"PARA in Obsidian",icon:"\uD83D\uDD27",
+  desc:'Implementing PARA in Obsidian: top-level folders for each category, MOCs as indexes, frontmatter <code>status</code> field for tracking. Move notes between folders as their actionability changes.',
+  task:'Design the Obsidian implementation: folder structure, frontmatter conventions, and MOC strategy.',
+  demoType:"para-obsidian",
+  starter:"# PARA in Obsidian — Implementation\n\n## Folder Structure\n```\nvault/\n  1-projects/        ← Active projects with deadlines\n  2-areas/           ← Ongoing life areas\n  3-resources/       ← Reference material by topic\n  4-archive/         ← Inactive items from above\n  daily/             ← Daily notes (outside PARA)\n  templates/         ← Templates (outside PARA)\n```\n\n## Frontmatter Convention\n```yaml\n---\ntype: project | area | resource\nstatus: active | on-hold | completed | archived\ncategory: work | personal | learning\ncreated: 2026-03-24\ndue: 2026-04-15  # projects only\n---\n```\n\n## MOC Strategy\n- `1-projects/Projects MOC.md` — Dataview table of all active projects\n- `2-areas/Areas Dashboard.md` — Links to each area note\n- `3-resources/Resource Index.md` — Topic-organized reference links\n\n## Dataview: Active Projects Dashboard\n```dataview\nTABLE status, due, category\nFROM \"1-projects\"\nWHERE status = \"active\"\nSORT due ASC\n```\n\n## Weekly Review Checklist\n- [ ] Move completed projects to 4-archive/\n- [ ] Review each area — anything need attention?\n- [ ] Process unsorted captures into correct PARA folder\n- [ ] Update project status in frontmatter\n",
+  verify:(t)=>{const hasFolders=/1-projects|2-areas|3-resources|4-archive/i.test(t);const hasFrontmatter=/type:|status:/i.test(t);const hasDataview=/dataview/i.test(t);if(hasFolders&&hasFrontmatter&&hasDataview)return{pass:true,msg:"PARA Obsidian implementation complete!"};const m=[];if(!hasFolders)m.push("numbered folders");if(!hasFrontmatter)m.push("frontmatter conventions");if(!hasDataview)m.push("Dataview query");return{pass:false,msg:`Need: ${m.join(", ")}`}}},
+
+  // Johnny Decimal
+  {section:"7.3 Johnny Decimal",id:"jd-system",title:"The Johnny Decimal System",icon:"\uD83D\uDD22",
+  desc:'<strong>Johnny Decimal</strong>: max 10 areas (10-19, 20-29...), max 10 categories per area. Everything gets a number. Finding anything = knowing its number. Extreme structure for extreme organization.',
+  task:'Create a Johnny Decimal scheme with at least 3 areas and 3 categories each.',
+  demoType:"jd-visual",
+  starter:"# My Johnny Decimal System\n\n## 10-19 Personal\n- 11 Finance — Bills, budget, investments\n- 12 Health — Medical, fitness, nutrition\n- 13 Home — Maintenance, inventory, documents\n\n## 20-29 Work\n- 21 Projects — Active work projects\n- 22 Meetings — Meeting notes by date\n- 23 Processes — SOPs, checklists, runbooks\n- 24 People — Team notes, 1:1s\n\n## 30-39 Learning\n- 31 Courses — Course notes and materials\n- 32 Books — Book notes and summaries\n- 33 Research — Papers, articles, investigations\n\n## 40-49 Creative\n- 41 Writing — Blog posts, articles, ideas\n- 42 Music — Production notes, samples\n- 43 Code — Side projects, experiments\n\n## How it works\n- Area 20 = Work, Category 21 = Projects\n- Note: 21.01 Recipe App.md\n- Always know: \"Where is that recipe app note? 21.xx\"\n\n## Pros\n- Findable by number alone\n- Forced constraint prevents sprawl\n- Works across all systems (files, email, physical)\n\n## Cons\n- Rigid — hard to reorganize\n- 10-category limit can feel tight\n- Overkill for small vaults\n- Less organic than link-based systems\n",
+  verify:(t)=>{const areas=t.match(/##\s+\d0-\d9/g)||[];const cats=t.match(/- \d{2}\s+\w/g)||[];if(areas.length>=3&&cats.length>=9)return{pass:true,msg:`${areas.length} areas, ${cats.length} categories. Everything has a number!`};return{pass:false,msg:`Need 3+ areas (## X0-X9) with 3+ categories each. Found ${areas.length} areas, ${cats.length} categories.`}}},
+
+  // Hybrid
+  {section:"7.4 Hybrid / Personal",id:"hybrid-approach",title:"Building Your Hybrid",icon:"\uD83E\uDDE9",
+  desc:'Most people blend methods. Take what works from each: Zettelkasten\'s linking, PARA\'s actionability sorting, Johnny Decimal\'s findability. <strong>Start simple, add structure only when you feel pain.</strong>',
+  task:'Design YOUR personal system: which elements from each method, folder structure, naming conventions, and daily workflow.',
+  demoType:"comparison",
+  starter:"# My Personal System (Hybrid)\n\n## What I'm Taking From Each\n\n### From Zettelkasten\n- Atomic notes (one idea per note) for permanent knowledge\n- Heavy use of [[wiki links]] for connections\n- Literature notes from books/articles\n- Let connections emerge naturally\n\n### From PARA\n- Folder structure based on actionability\n- Clear distinction: projects (deadline) vs areas (ongoing)\n- Regular archive sweeps\n- Weekly review to move items between states\n\n### From Johnny Decimal\n- Nothing yet — too rigid for my current vault size\n- May adopt numbering if vault grows past 500 notes\n\n## My Folder Structure\n```\nvault/\n  daily/           ← Daily notes (inbox + journal)\n  projects/        ← Active project notes\n  reference/       ← Long-lived reference material  \n  work/            ← Work-specific notes\n  templates/       ← Note templates\n  archive/         ← Completed/inactive\n```\n\n## Naming Conventions\n- Descriptive kebab-case: `recipe-app-architecture.md`\n- Daily notes: `YYYY-MM-DD.md`\n- Meeting notes: `meeting-YYYY-MM-DD-topic.md`\n\n## Daily Workflow\n1. Open daily note (auto-created)\n2. Capture everything in daily note inbox\n3. Work from tasks, linking to project notes\n4. End of day: process inbox items to proper notes\n5. Weekly: review projects, archive completed, update MOCs\n\n## My Core Principle\n**Start with capture, end with connection.**\nDon't overthink where something goes.\nCapture it, then link it.\n",
+  verify:(t)=>{const methods=['zettelkasten','para','johnny'].filter(m=>t.toLowerCase().includes(m));const hasStructure=/```|vault\//i.test(t);const hasWorkflow=/daily|workflow|routine|morning|evening/i.test(t);if(methods.length>=2&&hasStructure&&hasWorkflow)return{pass:true,msg:`Hybrid system blending ${methods.length} methods with structure + workflow!`};return{pass:false,msg:`Need 2+ methods referenced, folder structure, and daily workflow.`}}},
+
+  {section:"7.4 Hybrid / Personal",id:"evolve-system",title:"Let It Evolve",icon:"\uD83C\uDF31",
+  desc:'Your system WILL change. The vault you build in month 1 won\'t look like month 6. <strong>Start simple, add complexity only when you feel friction.</strong> Document your decisions so you remember WHY.',
+  task:'Write a decision log: what system choices you\'ve made, why, and what you\'d change if it stops working.',
+  demoType:"evolution",
+  starter:"# System Decision Log\n\n## Current Decisions (March 2026)\n\n### Folders: Hybrid PARA-lite\n**Decision**: 6 top-level folders based on type/actionability.\n**Why**: Simple enough to not overthink, structured enough to find things.\n**Revisit if**: A folder gets more than 50 notes, or I can't find things.\n\n### Linking: Zettelkasten-inspired\n**Decision**: Link liberally, use MOCs as entry points.\n**Why**: Connections surface unexpected insights.\n**Revisit if**: Too many links make notes cluttered.\n\n### Naming: Descriptive kebab-case\n**Decision**: Human-readable names, no unique IDs.\n**Why**: Quick Switcher works great with descriptive names.\n**Revisit if**: Vault exceeds 500 notes and names collide.\n\n### Templates: One per note type\n**Decision**: daily, project, meeting, book-note templates.\n**Why**: Consistency without overhead.\n**Revisit if**: I find myself deleting template sections every time.\n\n### Tags: Minimal, for cross-cutting concerns\n**Decision**: Use tags only for status and type.\n**Why**: Links handle relationships, tags handle categories.\n**Revisit if**: I need tag-based Dataview queries for more dimensions.\n\n## Evolution Timeline\n- Month 1: Basic folders + daily notes\n- Month 2: Added MOCs, started linking heavily\n- Month 3: Added Dataview queries, refined templates\n- Month 6: Will evaluate what's working, archive what isn't\n\n## Core Rule\n**Only add complexity when you feel pain, not when you read about a feature.**\n",
+  verify:(t)=>{const decisions=t.match(/###\s+\w/gm)||[];const hasRevisit=/revisit if/i.test(t);const hasTimeline=/month|timeline|evolution/i.test(t);if(decisions.length>=3&&hasRevisit&&hasTimeline)return{pass:true,msg:`${decisions.length} documented decisions with revision criteria. Your system will evolve gracefully!`};return{pass:false,msg:`Need 3+ decisions with "revisit if" triggers and a timeline.`}}},
+
+  {section:"7.4 Hybrid / Personal",id:"method-comparison",title:"Method Comparison",icon:"\u2696\uFE0F",
+  desc:'Final synthesis: compare all methods side-by-side. No method is "best" — only best <em>for you right now</em>. The right system is the one you actually use.',
+  task:'Create a comparison table covering all 4 methods across key dimensions.',
+  demoType:"comparison-table",
+  starter:"# Method Comparison\n\n| Dimension | Zettelkasten | PARA | Johnny Decimal | My Hybrid |\n|-----------|-------------|------|----------------|----------|\n| Core idea | Connection | Actionability | Findability | Capture → Connect |\n| Organization | Links | Folders by state | Numbered folders | Folders + Links |\n| Best for | Research, writing | Getting things done | Cross-system order | Flexible knowledge |\n| Weakness | No clear hierarchy | Topic fragmentation | Rigidity | Requires discipline |\n| Note count | Scales to 100K+ | Scales well | 10x10 limit | Scales well |\n| Learning curve | Steep | Moderate | Easy | Grows with you |\n| Required plugins | None (just links) | None | None | Dataview, Templater |\n| Ideal user | Researchers, writers | Project managers | Organizers | Most people |\n\n## Decision Matrix\n\nIf you...\n- **Write and research a lot** → Zettelkasten\n- **Manage many projects with deadlines** → PARA\n- **Need order across many systems** → Johnny Decimal\n- **Want flexibility to evolve** → Hybrid\n- **Are just starting** → Hybrid (start simple)\n\n## The Truth About Methods\n1. No one follows any method purely\n2. The best system is the one you USE\n3. Start with 3 things: daily notes, links, one MOC\n4. Add structure when you feel friction, not before\n5. Your future self will thank you for simplicity\n\n## Recommended Reading\n- \"How to Take Smart Notes\" — Sonke Ahrens (Zettelkasten)\n- \"Building a Second Brain\" — Tiago Forte (PARA)\n- johnnydecimal.com — Full system documentation\n- Obsidian community forum — Real vault examples\n",
+  verify:(t)=>{const hasTable=/\|.*Zettelkasten.*\|.*PARA/i.test(t);const rows=t.split('\n').filter(l=>/^\|[^-]/.test(l)&&l.includes('|')).length;const hasAdvice=/truth|recommendation|decision|best/i.test(t);if(hasTable&&rows>=6&&hasAdvice)return{pass:true,msg:`Comparison table with ${rows} rows + practical advice. You're ready to build YOUR system!`};return{pass:false,msg:`Need comparison table (6+ rows) covering all methods, plus advice.`}}}
+];
+
+// ══════════════════════════════════════════════════════════
+let currentLesson=null,completedLessons=new Set();
+try{const s=localStorage.getItem('obs-l7-progress');if(s)completedLessons=new Set(JSON.parse(s))}catch(e){}
+
+function buildLessonList(){let html='',sec='';lessons.forEach((l,i)=>{if(l.section!==sec){sec=l.section;html+=`<div class="lesson-section-title">${sec}</div>`}html+=`<div class="lesson-item ${currentLesson===i?'active':''} ${completedLessons.has(l.id)?'completed':''}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?'\u2713':''}</div><span class="plugin-icon">${l.icon}</span><span>${l.title}</span></div>`});document.getElementById('lessonList').innerHTML=html;const t=lessons.length,d=completedLessons.size;document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';document.getElementById('progressText').textContent=`${d} / ${t} completed`;localStorage.setItem('obs-l7-progress',JSON.stringify([...completedLessons]))}
+
+function renderDemo(type){
+  const area=document.getElementById('demoArea');
+  const labels={'zettel-flow':'Zettelkasten Flow','note-types':'Note Type Flow','para-visual':'PARA Structure','para-obsidian':'PARA Implementation','jd-visual':'Johnny Decimal Structure','comparison':'Method Comparison','comparison-table':'Side-by-Side','evolution':'System Evolution'};
+  document.getElementById('demoLabel').textContent=labels[type]||'Visual Guide';
+
+  if(type==='zettel-flow'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Atomic notes connect to form a knowledge web:</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+    ${[{t:'Atomic Note',d:'One idea, self-contained',c:'var(--green)'},{t:'Unique ID',d:'202603241430',c:'var(--yellow)'},{t:'Own Words',d:'Not copy-paste',c:'var(--blue)'},{t:'Connected',d:'Links to 2+ other notes',c:'var(--mauve)'},{t:'Discoverable',d:'Found through links',c:'var(--teal)'},{t:'Evergreen',d:'Updated over time',c:'var(--pink)'}].map(n=>`<div style="background:var(--bg-surface);border:1px solid var(--border);border-left:3px solid ${n.c};border-radius:6px;padding:10px"><div style="font-size:12px;font-weight:600;color:${n.c}">${n.t}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">${n.d}</div></div>`).join('')}
+    </div>
+    <div style="background:var(--bg-surface);border-radius:8px;padding:14px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Luhmann's Result:</strong> 90,000 handwritten index cards over 40 years. Published 70 books and 400 articles. The system thinks for you by surfacing unexpected connections.</div>`;
+  }
+  else if(type==='note-types'){
+    area.innerHTML=`<div class="flow-diagram">
+    <div class="flow-step" style="border-color:var(--red)"><div class="fs-icon">\u26A1</div><div class="fs-label" style="color:var(--red)">Fleeting</div><div class="fs-desc">Quick capture<br>Temporary</div></div>
+    <div class="flow-arrow">\u2192</div>
+    <div class="flow-step" style="border-color:var(--yellow)"><div class="fs-icon">\uD83D\uDCDA</div><div class="fs-label" style="color:var(--yellow)">Literature</div><div class="fs-desc">Source summary<br>Key claims</div></div>
+    <div class="flow-arrow">\u2192</div>
+    <div class="flow-step" style="border-color:var(--green)"><div class="fs-icon">\uD83D\uDCA1</div><div class="fs-label" style="color:var(--green)">Permanent</div><div class="fs-desc">Your insight<br>Connected</div></div>
+    </div>
+    <div style="margin-top:16px">
+    ${[{type:'Fleeting',color:'var(--red)',icon:'\u26A1',desc:'Raw captures: quotes, thoughts, observations. Process within 24-48h or delete.',life:'Hours to days'},{type:'Literature',color:'var(--yellow)',icon:'\uD83D\uDCDA',desc:'Summarize a source in your words. Extract key claims. Reference for permanent notes.',life:'Permanent (reference)'},{type:'Permanent',color:'var(--green)',icon:'\uD83D\uDCA1',desc:'YOUR ideas, written for your future self. Connected to other permanent notes.',life:'Permanent (evolving)'}].map(n=>`<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start"><span style="font-size:24px">${n.icon}</span><div><div style="font-size:13px;font-weight:600;color:${n.color}">${n.type} Note</div><div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${n.desc}</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px">Lifespan: ${n.life}</div></div></div>`).join('')}
+    </div>`;
+  }
+  else if(type==='para-visual'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">PARA sorts by actionability, not topic:</div>
+    ${[{name:'Projects',icon:'\uD83C\uDFAF',color:'var(--green)',desc:'Active goals with deadlines',items:['Obsidian Vault Setup (due: Mar 31)','Recipe App MVP (due: Apr 15)','Tax Filing (due: Apr 15)'],rule:'Has a deadline + defined outcome'},{name:'Areas',icon:'\uD83D\uDD04',color:'var(--blue)',desc:'Ongoing responsibilities (no end date)',items:['Health & Fitness','Career Development','Personal Finance','Home Management'],rule:'No deadline — maintained indefinitely'},{name:'Resources',icon:'\uD83D\uDCDA',color:'var(--yellow)',desc:'Reference material by topic',items:['Programming (PHP, React, Python)','Cooking Recipes','Book Notes','AI/ML Research'],rule:'Useful information, not actionable'},{name:'Archive',icon:'\uD83D\uDCE6',color:'var(--text-muted)',desc:'Inactive items from above categories',items:['Completed projects','Paused areas','Outdated resources'],rule:'Not currently relevant — but searchable'}].map(c=>`<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden"><div style="padding:10px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px"><span style="font-size:18px">${c.icon}</span><span style="font-size:14px;font-weight:700;color:${c.color}">${c.name}</span><span style="font-size:11px;color:var(--text-muted);margin-left:auto">${c.rule}</span></div><div style="padding:10px 14px"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">${c.desc}</div>${c.items.map(i=>`<div style="font-size:12px;color:var(--text-muted);padding:2px 0">\u2022 ${i}</div>`).join('')}</div></div>`).join('')}`;
+  }
+  else if(type==='para-obsidian'){
+    area.innerHTML=`<div class="folder-tree">
+<span class="ft-folder">\uD83D\uDCC1 vault/</span>
+  <span class="ft-folder">\uD83D\uDCC1 1-projects/</span> <span class="ft-comment">active goals with deadlines</span>
+    <span class="ft-file">\uD83D\uDCC4 obsidian-vault-setup.md</span>
+    <span class="ft-file">\uD83D\uDCC4 recipe-app.md</span>
+    <span class="ft-file">\uD83D\uDCC4 Projects MOC.md</span> <span class="ft-comment">Dataview dashboard</span>
+  <span class="ft-folder">\uD83D\uDCC1 2-areas/</span> <span class="ft-comment">ongoing responsibilities</span>
+    <span class="ft-file">\uD83D\uDCC4 health-fitness.md</span>
+    <span class="ft-file">\uD83D\uDCC4 career-development.md</span>
+  <span class="ft-folder">\uD83D\uDCC1 3-resources/</span> <span class="ft-comment">reference by topic</span>
+    <span class="ft-file">\uD83D\uDCC4 php-laravel-reference.md</span>
+    <span class="ft-file">\uD83D\uDCC4 book-notes.md</span>
+  <span class="ft-folder">\uD83D\uDCC1 4-archive/</span> <span class="ft-comment">completed/inactive</span>
+  <span class="ft-folder">\uD83D\uDCC1 daily/</span> <span class="ft-comment">outside PARA</span>
+  <span class="ft-folder">\uD83D\uDCC1 templates/</span> <span class="ft-comment">outside PARA</span>
+</div>
+<div style="margin-top:12px;padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--yellow)">Numbered prefixes</strong> (1-, 2-, 3-, 4-) keep folders in PARA order in the file explorer. Notes move between folders as their actionability changes.</div>`;
+  }
+  else if(type==='jd-visual'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Everything gets a number. Max 10 areas, 10 categories per area:</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+    ${[{area:'10-19',name:'Personal',color:'var(--green)',cats:['11 Finance','12 Health','13 Home']},{area:'20-29',name:'Work',color:'var(--blue)',cats:['21 Projects','22 Meetings','23 Processes']},{area:'30-39',name:'Learning',color:'var(--yellow)',cats:['31 Courses','32 Books','33 Research']},{area:'40-49',name:'Creative',color:'var(--pink)',cats:['41 Writing','42 Music','43 Code']}].map(a=>`<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden"><div style="padding:8px 12px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:13px;font-weight:700;color:${a.color}">${a.area} ${a.name}</div><div style="padding:8px 12px">${a.cats.map(c=>`<div style="font-size:12px;color:var(--text-secondary);padding:3px 0;font-family:'JetBrains Mono',monospace">${c}</div>`).join('')}</div></div>`).join('')}
+    </div>
+    <div style="margin-top:12px;padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px"><span style="color:var(--peach);font-weight:600">Example:</span> <span style="color:var(--text-secondary)">Note "21.03 Recipe App.md" → Area 20 (Work), Category 21 (Projects), ID 03.</span></div>`;
+  }
+  else if(type==='comparison'||type==='comparison-table'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Pick the method that matches your brain:</div>
+    ${[{name:'Zettelkasten',icon:'\u269B\uFE0F',color:'var(--green)',for:'Researchers, writers, long-term thinkers',core:'Connect ideas through atomic notes',vibe:'Library of interconnected index cards'},{name:'PARA',icon:'\uD83D\uDCC1',color:'var(--blue)',for:'Project managers, GTD practitioners',core:'Sort by actionability, not topic',vibe:'Well-organized filing cabinet'},{name:'Johnny Decimal',icon:'\uD83D\uDD22',color:'var(--yellow)',for:'Organizers who want total order',core:'Number everything, find by number',vibe:'Perfectly labeled warehouse'},{name:'Hybrid',icon:'\uD83E\uDDE9',color:'var(--mauve)',for:'Most people, especially beginners',core:'Take what works, leave what doesn\'t',vibe:'Your brain, externalized'}].map(m=>`<div class="method-card" onclick="this.classList.toggle('selected')"><div class="mc-top"><span class="mc-icon">${m.icon}</span><div><div class="mc-name" style="color:${m.color}">${m.name}</div><div class="mc-author">${m.for}</div></div></div><div class="mc-desc">${m.core}</div><div style="font-size:11px;color:var(--text-muted);font-style:italic">Feels like: ${m.vibe}</div></div>`).join('')}`;
+  }
+  else if(type==='evolution'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Your system evolves over time:</div>
+    <div style="position:relative;padding-left:24px">
+    ${[{month:'Month 1',title:'Getting Started',items:['Create vault','Daily notes','Basic folders'],color:'var(--green)'},{month:'Month 2',title:'Building Connections',items:['Start linking notes','First MOC','Install Dataview'],color:'var(--blue)'},{month:'Month 3',title:'Refining System',items:['Templates working','Frontmatter conventions','Regular review habit'],color:'var(--yellow)'},{month:'Month 6',title:'Mature Vault',items:['System feels natural','Unexpected connections appear','Archive stale content'],color:'var(--mauve)'},{month:'Month 12',title:'Second Brain',items:['Vault thinks with you','Writing flows from notes','System maintains itself'],color:'var(--pink)'}].map((s,i)=>`<div style="position:relative;padding-bottom:20px;${i===4?'':'border-left:2px solid var(--border);'}margin-left:8px;padding-left:20px"><div style="position:absolute;left:-7px;top:2px;width:14px;height:14px;border-radius:50%;background:${s.color};border:2px solid var(--bg-primary)"></div><div style="font-size:11px;color:${s.color};font-weight:700">${s.month}</div><div style="font-size:13px;font-weight:600;color:var(--text-primary);margin:2px 0">${s.title}</div>${s.items.map(it=>`<div style="font-size:11px;color:var(--text-muted)">\u2022 ${it}</div>`).join('')}</div>`).join('')}
+    </div>
+    <div style="padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted);margin-top:8px"><strong style="color:var(--yellow)">Golden rule:</strong> Add complexity only when you feel pain. If it works, don't fix it.</div>`;
+  }
+}
+
+function loadLesson(idx){currentLesson=idx;const l=lessons[idx];document.getElementById('lessonTitle').innerHTML=`${l.icon} ${l.title}`;document.getElementById('lessonDesc').innerHTML=l.desc;document.getElementById('taskText').innerHTML=l.task;document.getElementById('taskIcon').textContent=completedLessons.has(l.id)?'\u2705':'\u270D\uFE0F';document.getElementById('currentFileName').textContent=l.title;document.getElementById('editor').value=l.starter;document.getElementById('resultArea').innerHTML='';document.getElementById('btnVerify').style.display='inline-block';document.getElementById('btnReset').style.display='inline-block';document.getElementById('btnNext').style.display=completedLessons.has(l.id)?'inline-block':'none';renderDemo(l.demoType);buildLessonList();document.getElementById('editor').focus()}
+function verifyLesson(){if(currentLesson===null)return;const r=lessons[currentLesson].verify(document.getElementById('editor').value);const a=document.getElementById('resultArea');if(r.pass){a.innerHTML=`<span class="result-badge pass">\u2713 ${r.msg}</span>`;completedLessons.add(lessons[currentLesson].id);document.getElementById('taskIcon').textContent='\u2705';document.getElementById('btnNext').style.display='inline-block';showToast('Lesson completed!','success')}else{a.innerHTML=`<span class="result-badge fail">\u2717 ${r.msg}</span>`}buildLessonList()}
+function resetLesson(){if(currentLesson===null)return;document.getElementById('editor').value=lessons[currentLesson].starter;document.getElementById('resultArea').innerHTML='';renderDemo(lessons[currentLesson].demoType)}
+function nextLesson(){if(currentLesson!==null&&currentLesson<lessons.length-1)loadLesson(currentLesson+1);else showToast("Level 7 complete! You have a methodology.","success")}
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),2500)}
+document.getElementById('editor').addEventListener('input',()=>{const w=document.getElementById('editor').value.trim();document.getElementById('wordCount').textContent=(w?w.split(/\s+/).length:0)+' words'});
+document.addEventListener('keydown',e=>{if(e.key==='Tab'&&document.activeElement.id==='editor'){e.preventDefault();const ed=document.getElementById('editor'),s=ed.selectionStart;ed.value=ed.value.substring(0,s)+'  '+ed.value.substring(ed.selectionEnd);ed.selectionStart=ed.selectionEnd=s+2}});
+buildLessonList();loadLesson(0);
+</script>
+</body>
+</html>

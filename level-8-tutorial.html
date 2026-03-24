@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 8 — Vault Maintenance</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;--bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;--text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;--yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;--pink:#f5c2e7;--border:#313244;--sidebar-width:280px}
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--green)}
+  .main{display:flex;flex:1;overflow:hidden}
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--green);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+  .sidebar-list{flex:1;overflow-y:auto;padding:8px}
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--green)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+  .plugin-icon{font-size:16px;flex-shrink:0;width:22px;text-align:center}
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--green);color:var(--bg-tertiary)}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .content-body{flex:1;display:flex;overflow:hidden}
+  .demo-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+  .demo-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .demo-area{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg-primary)}
+  .editor-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+
+  /* Health dashboard */
+  .health-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px}
+  .health-card .hc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .health-card .hc-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .health-card .hc-score{font-size:20px;font-weight:700;padding:4px 12px;border-radius:8px}
+  .score-good{background:rgba(166,227,161,.15);color:var(--green)}
+  .score-warn{background:rgba(249,226,175,.15);color:var(--yellow)}
+  .score-bad{background:rgba(243,139,168,.15);color:var(--red)}
+  .health-bar{height:6px;background:var(--bg-active);border-radius:3px;overflow:hidden;margin:8px 0}
+  .health-bar-fill{height:100%;border-radius:3px;transition:width .6s ease}
+  .health-detail{font-size:12px;color:var(--text-muted);line-height:1.5}
+  .health-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(49,50,68,.3)}
+  .health-item:last-child{border:none}
+  .health-item .hi-icon{font-size:14px;width:20px;text-align:center}
+  .health-item .hi-name{color:var(--text-secondary);flex:1}
+  .health-item .hi-status{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+
+  /* Checklist cards */
+  .checklist-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px}
+  .checklist-header{padding:10px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .checklist-body{padding:10px 14px}
+  .checklist-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;cursor:pointer;transition:all .1s}
+  .checklist-item:hover{color:var(--text-primary)}
+  .checklist-item input{accent-color:var(--green);transform:scale(1.1)}
+  .checklist-item.checked span{color:var(--text-muted);text-decoration:line-through}
+
+  /* Sync comparison */
+  .sync-card{background:var(--bg-surface);border:2px solid var(--border);border-radius:10px;padding:16px;transition:all .15s;cursor:pointer}
+  .sync-card:hover{border-color:var(--accent-dim)}
+  .sync-card.recommended{border-color:var(--green)}
+  .sync-card .sc-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .sync-card .sc-icon{font-size:24px}
+  .sync-card .sc-name{font-size:15px;font-weight:700}
+  .sync-card .sc-price{font-size:12px;color:var(--green);font-weight:600}
+  .sync-card .sc-desc{font-size:12px;color:var(--text-secondary);margin-bottom:8px;line-height:1.4}
+  .sync-card .sc-pros{font-size:11px;color:var(--green)}.sync-card .sc-cons{font-size:11px;color:var(--red)}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}
+
+  /* Completion banner */
+  .completion-banner{background:linear-gradient(135deg,rgba(166,227,161,.1),rgba(180,190,254,.1));border:1px solid var(--green);border-radius:12px;padding:24px;text-align:center;margin-bottom:16px}
+  .completion-banner .cb-icon{font-size:48px;margin-bottom:8px}
+  .completion-banner .cb-title{font-size:20px;font-weight:700;color:var(--green);margin-bottom:4px}
+  .completion-banner .cb-sub{font-size:13px;color:var(--text-secondary)}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+<div class="titlebar"><div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div><a href="index.html" class="back-btn">&larr; All Levels</a><div class="titlebar-text"><span>Obsidian</span> &mdash; Level 8: Vault Maintenance &mdash; Interactive Tutorial</div><div style="width:52px"></div></div>
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-header"><h2>Maintenance</h2><span class="level-badge">Level 8 &mdash; Final</span></div>
+    <div class="sidebar-progress"><div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0 / 7 completed</div></div>
+    <div class="sidebar-list" id="lessonList"></div>
+  </div>
+  <div class="content">
+    <div class="lesson-header"><h1 id="lessonTitle">Vault Maintenance</h1><p id="lessonDesc">Keep your vault healthy long-term.</p></div>
+    <div class="instructions-bar"><span id="taskIcon">&#9997;&#65039;</span><span class="task-text" id="taskText">Pick a lesson.</span><span id="resultArea"></span><button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button><button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button><button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button></div>
+    <div class="content-body">
+      <div class="demo-pane"><div class="pane-tab"><span class="icon" style="color:var(--green)">&#9889;</span> <span id="demoLabel">Health Check</span></div><div class="demo-area" id="demoArea"></div></div>
+      <div class="editor-pane"><div class="pane-tab"><span class="icon" style="color:var(--blue)">&#9998;</span> <span id="currentFileName" style="color:var(--green)">Notes</span></div><textarea class="editor-textarea" id="editor" spellcheck="false"></textarea></div>
+    </div>
+  </div>
+</div>
+<div class="statusbar"><div id="wordCount">0 words</div><div style="flex:1"></div><div>Keep your vault healthy</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const lessons=[
+  {section:"8.1 Health Checks",id:"vault-health",title:"Vault Health Dashboard",icon:"\uD83C\uDFE5",
+  desc:'Regular health checks keep your vault useful. Check for: <strong>orphan notes</strong> (no links), <strong>broken links</strong> (targets deleted), <strong>unused tags</strong>, <strong>large notes</strong> that should be split, and <strong>stale content</strong>.',
+  task:'Run the health check in the demo, then write a maintenance checklist you\'ll follow monthly.',
+  demoType:"health-dashboard",
+  starter:"# Vault Health Checklist\n\n## Monthly Maintenance\n- [ ] Run orphan notes check — link or archive them\n- [ ] Fix broken links — update or remove\n- [ ] Review notes older than 90 days with no edits\n- [ ] Check for notes over 500 lines — consider splitting\n- [ ] Clean up unused tags\n- [ ] Archive completed projects\n- [ ] Update MOCs with new notes\n- [ ] Review daily note inbox for unprocessed items\n\n## Quarterly Deep Clean\n- [ ] Review folder structure — still working?\n- [ ] Update templates if workflow changed\n- [ ] Check plugin updates\n- [ ] Review frontmatter conventions\n- [ ] Export/backup vault\n\n## Dataview: Find Orphans\n```dataview\nLIST\nWHERE length(file.inlinks) = 0 AND length(file.outlinks) = 0\nSORT file.name ASC\n```\n\n## Dataview: Large Notes\n```dataview\nTABLE file.size AS \"Size\", length(file.outlinks) AS \"Links\"\nSORT file.size DESC\nLIMIT 10\n```\n\n## Dataview: Stale Notes\n```dataview\nLIST\nWHERE date(now) - file.mtime > dur(90 days)\nSORT file.mtime ASC\nLIMIT 20\n```\n",
+  verify:(t)=>{const checks=(t.match(/- \[[ x]\]/g)||[]).length;const hasDataview=/dataview/i.test(t);if(checks>=6&&hasDataview)return{pass:true,msg:`${checks} checklist items + Dataview queries for automated health checks!`};return{pass:false,msg:`Need 6+ checklist items and Dataview queries. Found ${checks} items.`}}},
+
+  {section:"8.1 Health Checks",id:"orphan-links",title:"Orphans & Broken Links",icon:"\uD83D\uDC7B",
+  desc:'<strong>Orphan notes</strong> have zero incoming AND outgoing links — they\'re invisible in the graph. <strong>Broken links</strong> point to notes that were deleted or renamed. Both degrade vault quality over time.',
+  task:'Write strategies for handling orphans and broken links. Include Dataview queries and prevention tips.',
+  demoType:"orphan-check",
+  starter:"# Orphan & Broken Link Strategy\n\n## Finding Orphans\n```dataview\nLIST\nWHERE length(file.inlinks) = 0 AND length(file.outlinks) = 0\n```\n\n## What To Do With Orphans\n1. **Link it** — Add to a relevant MOC or note\n2. **Tag it** — At minimum, add tags for discoverability\n3. **Archive it** — Move to archive/ if no longer relevant\n4. **Delete it** — If truly useless (check content first!)\n\n## Finding Broken Links\n- Graph View: broken links show as dimmed/unresolved nodes\n- Plugin: \"Find unlinked files\" or \"Dangling links\"\n- Cmd+P → \"Show all unresolved links\"\n\n## Preventing Orphans\n- Always add at least 1 outgoing link when creating a note\n- Add new notes to relevant MOCs immediately\n- Use templates that include a \"Related\" section\n- During weekly review, check for new orphans\n\n## Preventing Broken Links\n- Rename notes through Obsidian (auto-updates links)\n- Never rename .md files from Finder/terminal\n- Before deleting: check backlinks panel for incoming links\n- Use aliases instead of renaming\n",
+  verify:(t)=>{const hasOrphan=/orphan/i.test(t);const hasBroken=/broken|unresolved/i.test(t);const strategies=(t.match(/^\d+\.\s+\*\*/gm)||[]).length+(t.match(/^- \*\*/gm)||[]).length;if(hasOrphan&&hasBroken&&strategies>=4)return{pass:true,msg:`Orphan + broken link strategies with ${strategies} action items!`};return{pass:false,msg:`Need orphan and broken link strategies with 4+ action items.`}}},
+
+  {section:"8.1 Health Checks",id:"naming-conventions",title:"Naming & Consistency",icon:"\uD83C\uDFF7\uFE0F",
+  desc:'Consistent naming prevents confusion at scale. Decide on: filename style, tag conventions, frontmatter fields, and folder rules. Document them so you follow the same rules in month 12 as month 1.',
+  task:'Write a style guide: naming conventions, tag taxonomy, frontmatter standards.',
+  demoType:"conventions",
+  starter:"# Vault Style Guide\n\n## File Naming\n- **General notes**: `descriptive-kebab-case.md`\n- **Daily notes**: `YYYY-MM-DD.md`\n- **Meeting notes**: `meeting-YYYY-MM-DD-topic.md`\n- **Project notes**: `project-name.md` (no date prefix)\n- **MOCs**: `Topic MOC.md` (title case with MOC suffix)\n\n## Tag Conventions\n- **Type tags**: `#type/project`, `#type/meeting`, `#type/moc`\n- **Status tags**: `#status/active`, `#status/archived`\n- **Area tags**: `#area/work`, `#area/personal`\n- NO single-use tags\n- NO tags that duplicate folder structure\n\n## Frontmatter Standards\n```yaml\n---\ntags: [required - at least one]\ntype: required - project/meeting/daily/moc/reference\ncreated: required - YYYY-MM-DD\nstatus: optional - active/on-hold/archived\npriority: optional - 1/2/3\naliases: optional - alternative names\n---\n```\n\n## Folder Rules\n- Max 2 levels deep (no `a/b/c/d/`)\n- Folders for NOTE TYPE, not topic\n- Archive folder for completed/inactive\n- Templates folder (never edit directly)\n\n## Link Conventions\n- Always use [[wiki links]], not markdown links\n- Alias links for natural reading: `[[Note|readable text]]`\n- Every note needs at least 1 outgoing link\n- MOCs: update when adding related notes\n",
+  verify:(t)=>{const hasNaming=/naming|kebab|filename/i.test(t);const hasTags=/tag.*convention|##.*tag/i.test(t);const hasFrontmatter=/frontmatter|yaml/i.test(t);const hasFolders=/folder.*rule/i.test(t);if(hasNaming&&hasTags&&hasFrontmatter)return{pass:true,msg:"Style guide covers naming + tags + frontmatter. Consistency scales!"};const m=[];if(!hasNaming)m.push("naming conventions");if(!hasTags)m.push("tag conventions");if(!hasFrontmatter)m.push("frontmatter standards");return{pass:false,msg:`Need: ${m.join(", ")}`}}},
+
+  // 8.2 Backup & Sync
+  {section:"8.2 Backup & Sync",id:"backup-strategy",title:"Backup Strategy",icon:"\uD83D\uDCBE",
+  desc:'Your vault is local files — <strong>you own the data</strong>, but you own the backup responsibility too. Layer multiple strategies: local snapshots + remote backup + version history.',
+  task:'Design a 3-layer backup strategy with specific tools and schedules.',
+  demoType:"backup-comparison",
+  starter:"# Backup Strategy: 3 Layers\n\n## Layer 1: Local Safety Net\n- **File Recovery plugin**: Auto-snapshots every 5 minutes\n- **Time Machine** (macOS): Hourly system backup\n- Protects against: accidental edits, corrupted files\n- Does NOT protect against: disk failure, theft\n\n## Layer 2: Remote Backup\n- **Obsidian Git plugin**: Auto-commit every 10 minutes, push to GitHub private repo\n- OR **Obsidian Sync** ($4/mo): E2E encrypted, cross-device\n- OR **iCloud Drive**: Put vault in iCloud folder (simplest)\n- Protects against: disk failure, device loss\n\n## Layer 3: Periodic Export\n- Monthly: zip vault and upload to separate cloud storage\n- Keep last 3 monthly exports\n- Test restore procedure once per quarter\n- Protects against: account compromise, service outage\n\n## My Setup\n- File Recovery: ON (built-in)\n- Obsidian Git: every 10 min → GitHub private repo\n- Monthly export: zip → Google Drive\n\n## .gitignore for Obsidian Git\n```\n.obsidian/workspace.json\n.obsidian/workspace-mobile.json\n.trash/\n.DS_Store\n```\n\n## Restore Test Checklist\n- [ ] Clone from GitHub → open in Obsidian → verify\n- [ ] All notes present?\n- [ ] Plugins and settings intact?\n- [ ] Links still working?\n",
+  verify:(t)=>{const layers=['layer|local|safety','remote|backup|git|sync','export|zip|cloud'].filter(l=>new RegExp(l,'i').test(t));if(layers.length>=3)return{pass:true,msg:"3-layer backup strategy! Your notes are safe."};return{pass:false,msg:`Need 3 backup layers (local + remote + export). Found ${layers.length}.`}}},
+
+  {section:"8.2 Backup & Sync",id:"sync-options",title:"Sync Across Devices",icon:"\uD83D\uDD04",
+  desc:'Sync your vault between Mac, iPhone, iPad, and Windows. Each option has tradeoffs: cost, reliability, conflict handling, and platform support.',
+  task:'Compare sync options and choose one with justification.',
+  demoType:"sync-cards",
+  starter:"# Sync Options Compared\n\n| Feature | Obsidian Sync | Git | iCloud |\n|---------|--------------|-----|--------|\n| Cost | $4/mo | Free | Free |\n| Platforms | All | All (manual) | Apple only |\n| Encryption | E2E | No (unless private repo) | At rest |\n| Version history | Yes | Full (git log) | Limited |\n| Conflict handling | Built-in | Merge conflicts | Duplicates |\n| Setup difficulty | Easy | Medium | Easy |\n| Reliability | Excellent | Excellent | Occasional issues |\n| Real-time sync | Yes | On interval | Background |\n\n## My Choice: Obsidian Git\n**Why**: Free, full version history, works everywhere, I already know git.\n**Tradeoff**: Slightly more setup, manual conflict resolution (rare).\n**Mobile**: Use Working Copy app on iOS to pull/push.\n\n## If I Had Issues, I'd Switch To:\nObsidian Sync — worth $4/mo for zero-config reliability.\n\n## Sync Anti-Patterns\n- Don't use Dropbox (creates conflicts with .obsidian/)\n- Don't sync the .obsidian/workspace.json (device-specific)\n- Don't edit same note on two devices simultaneously without sync\n",
+  verify:(t)=>{const options=['sync','git','icloud'].filter(o=>t.toLowerCase().includes(o));const hasChoice=/my choice|i.?ll use|decision|selected/i.test(t);const hasTable=/\|.*\|.*\|/.test(t);if(options.length>=3&&hasChoice&&hasTable)return{pass:true,msg:`${options.length} options compared with a clear choice!`};return{pass:false,msg:`Compare 3+ sync options in a table with your choice.`}}},
+
+  // 8.3 Mobile
+  {section:"8.3 Mobile",id:"mobile-setup",title:"Mobile Setup",icon:"\uD83D\uDCF1",
+  desc:'Obsidian has native iOS and Android apps. Key: get sync working first, then optimize for mobile-friendly workflows (quick capture, reading, light editing).',
+  task:'Design your mobile workflow: sync method, capture strategy, and what you WON\'T do on mobile.',
+  demoType:"mobile",
+  starter:"# Mobile Obsidian Setup\n\n## Sync (choose one)\n- Obsidian Sync: Just works. Best option for mobile.\n- iCloud: Free, Apple only. Put vault in iCloud Drive.\n- Git: Use Working Copy app on iOS. Pull on open, push on close.\n\n## Mobile Toolbar\nCustomize the mobile toolbar with most-used actions:\n1. Insert template\n2. Toggle checkbox\n3. Insert link\n4. Bold / Italic\n5. Open daily note\n\n## What I DO on Mobile\n- Quick capture to daily note inbox\n- Read and review notes\n- Check off tasks\n- Light edits to existing notes\n- Morning planning from daily template\n\n## What I DON'T on Mobile\n- Heavy writing (keyboard too small)\n- Reorganize folders\n- Configure plugins\n- Create new project notes (need template)\n- Complex Dataview queries\n\n## iOS Shortcuts Integration\n1. **Quick Capture**: Open URL → obsidian://new?vault=peakflow&name=inbox&append=true&content={input}\n2. **Daily Note**: Open URL → obsidian://open?vault=peakflow&file=daily/{date}\n3. Add both to home screen as widgets\n\n## Tips\n- Keep mobile plugins minimal (performance)\n- Use a simpler theme on mobile\n- Enable \"Pull to refresh\" in sync settings\n- Set daily note to open on startup\n",
+  verify:(t)=>{const hasDo=/what i do|do on mobile/i.test(t);const hasDont=/don.?t|won.?t|avoid|not on mobile/i.test(t);const hasSync=/sync|icloud|git/i.test(t);if(hasDo&&hasDont&&hasSync)return{pass:true,msg:"Mobile workflow: sync + do/don't boundaries. Smart constraints!"};return{pass:false,msg:`Need: sync method, what you'll DO on mobile, and what you WON'T.`}}},
+
+  // Graduation
+  {section:"8.4 Graduation",id:"graduation",title:"Vault Graduation",icon:"\uD83C\uDF93",
+  desc:'You\'ve completed all 8 levels. Write your <strong>Vault README</strong> — a note that describes your system for your future self. When you come back in 6 months, this note tells you how everything works.',
+  task:'Write a Vault README covering: your system, folder structure, conventions, plugins, and workflows.',
+  demoType:"graduation",
+  starter:"# Vault README\n\n*Last updated: 2026-03-24*\n*Owner: Dave*\n\n## System Overview\nThis vault uses a hybrid approach: broad folders for note types, heavy wiki-linking for connections, MOCs as curated indexes, and daily notes as inbox.\n\n## Folder Structure\n```\nvault/\n  daily/         — Daily notes, one per day\n  projects/      — Active project notes\n  work/          — Work meetings, processes\n  reference/     — Long-lived reference material\n  templates/     — Note templates (never edit directly)\n  archive/       — Completed/inactive notes\n```\n\n## Conventions\n- Filenames: `descriptive-kebab-case.md`\n- Tags: `#type/x`, `#status/x`, `#area/x`\n- Frontmatter: type, tags, created (required)\n- Every note: at least 1 outgoing [[link]]\n\n## Key Notes\n- [[Home]] — Vault entry point, MOC of MOCs\n- [[Projects MOC]] — All projects\n- [[Daily Template]] — Applied to new daily notes\n\n## Plugins\n- Dataview, Templater, Calendar, Tasks, Obsidian Git\n- Linter (auto-format on save)\n- See Settings > Community Plugins for full list\n\n## Daily Workflow\n1. Open vault → daily note auto-created\n2. Morning: plan tasks, review yesterday\n3. During day: capture to daily inbox\n4. Evening: process inbox, journal\n5. Weekly: review MOCs, archive completed\n\n## Backup\n- Obsidian Git: 10-min auto-commit to GitHub\n- File Recovery: local snapshots\n- Monthly: zip export to cloud storage\n\n## Maintenance Schedule\n- Weekly: process inbox, update MOCs\n- Monthly: orphan check, archive stale notes\n- Quarterly: review conventions, update this README\n\n## If Something Breaks\n1. Check Obsidian Git for recent changes\n2. File Recovery for snapshots\n3. GitHub repo has full history\n4. Monthly zip as last resort\n",
+  verify:(t)=>{const sections=['folder|structure','convention|naming','plugin','workflow|daily','backup|sync','maintenance'].filter(s=>new RegExp(s,'i').test(t));if(sections.length>=5)return{pass:true,msg:`Vault README covers ${sections.length}/6 key areas. Your future self will thank you! \uD83C\uDF93`};return{pass:false,msg:`Cover 5+ areas: folders, conventions, plugins, workflow, backup, maintenance. Found ${sections.length}.`}}}
+];
+
+let currentLesson=null,completedLessons=new Set();
+try{const s=localStorage.getItem('obs-l8-progress');if(s)completedLessons=new Set(JSON.parse(s))}catch(e){}
+
+function buildLessonList(){let html='',sec='';lessons.forEach((l,i)=>{if(l.section!==sec){sec=l.section;html+=`<div class="lesson-section-title">${sec}</div>`}html+=`<div class="lesson-item ${currentLesson===i?'active':''} ${completedLessons.has(l.id)?'completed':''}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?'\u2713':''}</div><span class="plugin-icon">${l.icon}</span><span>${l.title}</span></div>`});document.getElementById('lessonList').innerHTML=html;const t=lessons.length,d=completedLessons.size;document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';document.getElementById('progressText').textContent=`${d} / ${t} completed`;localStorage.setItem('obs-l8-progress',JSON.stringify([...completedLessons]))}
+
+function renderDemo(type){
+  const area=document.getElementById('demoArea');
+  const labels={'health-dashboard':'Vault Health Dashboard','orphan-check':'Orphan & Link Checker','conventions':'Style Guide','backup-comparison':'Backup Layers','sync-cards':'Sync Options','mobile':'Mobile Setup','graduation':'Graduation'};
+  document.getElementById('demoLabel').textContent=labels[type]||'Demo';
+
+  if(type==='health-dashboard'){
+    const metrics=[
+      {name:'Notes',value:47,icon:'\uD83D\uDCC4',status:'healthy',color:'var(--green)',detail:'47 notes across 6 folders'},
+      {name:'Orphan Notes',value:3,icon:'\uD83D\uDC7B',status:'needs attention',color:'var(--yellow)',detail:'3 notes with no links: capture-001, old-ideas, scratch'},
+      {name:'Broken Links',value:1,icon:'\uD83D\uDD17',status:'minor issue',color:'var(--yellow)',detail:'1 link to deleted note: [[Old Project]]'},
+      {name:'Avg Links/Note',value:'3.2',icon:'\u2194\uFE0F',status:'healthy',color:'var(--green)',detail:'Well-connected vault (target: 2+)'},
+      {name:'Stale Notes (90d+)',value:5,icon:'\u23F0',status:'review needed',color:'var(--yellow)',detail:'5 notes not edited in 90+ days'},
+      {name:'Large Notes (500+ lines)',value:2,icon:'\uD83D\uDCC8',status:'consider splitting',color:'var(--peach)',detail:'Meeting Notes Q1 (680 lines), Research Dump (520 lines)'},
+      {name:'Tags Used',value:14,icon:'\uD83C\uDFF7\uFE0F',status:'healthy',color:'var(--green)',detail:'14 unique tags, no unused tags'},
+      {name:'Backup Status',value:'Current',icon:'\uD83D\uDCBE',status:'last backup: 8 min ago',color:'var(--green)',detail:'Git auto-commit active'}
+    ];
+    const overall=metrics.filter(m=>m.color==='var(--green)').length;
+    const pct=Math.round(overall/metrics.length*100);
+    area.innerHTML=`<div class="health-card" style="border-color:${pct>=70?'var(--green)':'var(--yellow)'}"><div class="hc-top"><div class="hc-title">\uD83C\uDFE5 Overall Vault Health</div><div class="hc-score ${pct>=70?'score-good':'score-warn'}">${pct}%</div></div><div class="health-bar"><div class="health-bar-fill" style="width:${pct}%;background:${pct>=70?'var(--green)':'var(--yellow)'}"></div></div><div class="health-detail">${overall}/${metrics.length} metrics healthy. ${metrics.length-overall} need attention.</div></div>
+    ${metrics.map(m=>`<div class="health-item"><span class="hi-icon">${m.icon}</span><span class="hi-name"><strong>${m.name}</strong>: ${m.detail}</span><span class="hi-status" style="background:${m.color}20;color:${m.color}">${typeof m.value==='number'?m.value:m.value}</span></div>`).join('')}`;
+  }
+  else if(type==='orphan-check'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Simulated orphan and link check results:</div>
+    <div class="health-card"><div class="hc-top"><div class="hc-title">\uD83D\uDC7B Orphan Notes (no links in or out)</div><div class="hc-score score-warn">3</div></div>
+    ${['capture-001.md','old-scratch-ideas.md','untitled-2026-01.md'].map(n=>`<div class="health-item"><span class="hi-icon">\uD83D\uDCC4</span><span class="hi-name" style="font-family:'JetBrains Mono',monospace;font-size:12px">${n}</span><span style="display:flex;gap:4px">${['\uD83D\uDD17 Link','\uD83D\uDCC1 Archive','\uD83D\uDDD1 Delete'].map(a=>`<span style="font-size:10px;padding:2px 6px;background:var(--bg-active);border-radius:4px;cursor:pointer;color:var(--text-muted)" onclick="showToast('${a.split(' ')[1]}: ${n}','info')">${a}</span>`).join('')}</span></div>`).join('')}</div>
+    <div class="health-card"><div class="hc-top"><div class="hc-title">\uD83D\uDD17 Broken Links</div><div class="hc-score score-warn">1</div></div>
+    <div class="health-item"><span class="hi-icon">\u26A0\uFE0F</span><span class="hi-name"><span style="font-family:'JetBrains Mono',monospace;color:var(--red)">[[Old Project]]</span> referenced in Meeting Notes 03-24</span><span style="display:flex;gap:4px"><span style="font-size:10px;padding:2px 6px;background:var(--bg-active);border-radius:4px;cursor:pointer;color:var(--text-muted)" onclick="showToast('Create: Old Project','info')">\u2795 Create</span><span style="font-size:10px;padding:2px 6px;background:var(--bg-active);border-radius:4px;cursor:pointer;color:var(--text-muted)" onclick="showToast('Remove link','info')">\u2716 Remove</span></span></div></div>
+    <div class="health-card" style="border-color:var(--green)"><div class="hc-top"><div class="hc-title">\u2705 Well-Connected Notes</div><div class="hc-score score-good">41</div></div><div class="health-detail">41 notes with 2+ connections. Your vault is well-linked!</div></div>`;
+  }
+  else if(type==='conventions'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Consistency rules for a scalable vault:</div>
+    ${[{title:'Filenames',rules:['descriptive-kebab-case.md','YYYY-MM-DD.md for daily','meeting-YYYY-MM-DD-topic.md','Topic MOC.md for indexes'],color:'var(--blue)'},{title:'Tags',rules:['#type/ for note type','#status/ for state','#area/ for life area','No single-use tags'],color:'var(--teal)'},{title:'Frontmatter',rules:['tags: required','type: required','created: required','status: optional'],color:'var(--yellow)'},{title:'Links',rules:['Use [[wiki links]] always','Alias for readability','Every note: 1+ outgoing','Update MOCs on creation'],color:'var(--accent)'}].map(c=>`<div class="checklist-card"><div class="checklist-header" style="color:${c.color}">\uD83D\uDCCF ${c.title}</div><div class="checklist-body">${c.rules.map(r=>`<div class="checklist-item"><span style="color:var(--text-muted)">\u2022</span><span style="color:var(--text-secondary);font-size:12px">${r}</span></div>`).join('')}</div></div>`).join('')}`;
+  }
+  else if(type==='backup-comparison'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">3-layer backup: each layer protects against different failures.</div>
+    ${[{layer:'Layer 1: Local',icon:'\uD83D\uDCBB',name:'File Recovery + Time Machine',desc:'Protects against: accidental edits, corrupted files',protects:'Accidental changes',doesnt:'Disk failure, theft',color:'var(--green)'},{layer:'Layer 2: Remote',icon:'\u2601\uFE0F',name:'Obsidian Git / Sync / iCloud',desc:'Protects against: disk failure, device loss, fire',protects:'Hardware failure',doesnt:'Account compromise',color:'var(--blue)'},{layer:'Layer 3: Cold',icon:'\uD83D\uDCE6',name:'Monthly zip to separate cloud',desc:'Protects against: everything above + account issues',protects:'Catastrophic loss',doesnt:'Nothing — last resort',color:'var(--yellow)'}].map(l=>`<div class="health-card" style="border-left:3px solid ${l.color}"><div style="font-size:11px;color:${l.color};font-weight:700;margin-bottom:4px">${l.layer}</div><div style="font-size:14px;font-weight:600;margin-bottom:4px">${l.icon} ${l.name}</div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">${l.desc}</div><div style="display:flex;gap:16px;font-size:11px"><span style="color:var(--green)">\u2713 ${l.protects}</span><span style="color:var(--text-muted)">\u2717 ${l.doesnt}</span></div></div>`).join('')}`;
+  }
+  else if(type==='sync-cards'){
+    area.innerHTML=`<div style="display:grid;gap:10px">
+    ${[{name:'Obsidian Sync',icon:'\uD83D\uDD04',price:'$4/mo',desc:'Official sync. E2E encrypted. Just works.',pros:'Zero config, reliable, cross-platform, version history',cons:'$48/year, Obsidian-specific',rec:false},{name:'Obsidian Git',icon:'\uD83D\uDD00',price:'Free',desc:'Git-based. Full version control. Requires setup.',pros:'Free, full history, works everywhere, GitHub backup',cons:'Setup required, git knowledge, manual on mobile',rec:true},{name:'iCloud Drive',icon:'\u2601\uFE0F',price:'Free',desc:'Put vault in iCloud folder. Apple ecosystem only.',pros:'Zero config, free, automatic',cons:'Apple only, sync conflicts, no version history, occasional issues',rec:false}].map(s=>`<div class="sync-card ${s.rec?'recommended':''}"><div class="sc-top"><span class="sc-icon">${s.icon}</span><div><div class="sc-name">${s.name}${s.rec?' \u2B50':''}</div><div class="sc-price">${s.price}</div></div></div><div class="sc-desc">${s.desc}</div><div class="sc-pros">\u2713 ${s.pros}</div><div class="sc-cons" style="margin-top:2px">\u2717 ${s.cons}</div></div>`).join('')}</div>`;
+  }
+  else if(type==='mobile'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Mobile Obsidian: optimized for capture, not creation.</div>
+    <div style="display:flex;gap:12px;margin-bottom:16px">
+    <div style="flex:1;background:var(--bg-surface);border:1px solid var(--green);border-radius:8px;padding:12px"><div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:6px">\u2705 DO on Mobile</div>${['Quick capture to daily note','Read and review notes','Check off tasks','Light edits','Morning planning'].map(i=>`<div style="font-size:11px;color:var(--text-secondary);padding:2px 0">\u2022 ${i}</div>`).join('')}</div>
+    <div style="flex:1;background:var(--bg-surface);border:1px solid var(--red);border-radius:8px;padding:12px"><div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:6px">\u274C DON'T on Mobile</div>${['Heavy writing/editing','Reorganize folders','Configure plugins','Complex Dataview work','Create project notes'].map(i=>`<div style="font-size:11px;color:var(--text-secondary);padding:2px 0">\u2022 ${i}</div>`).join('')}</div>
+    </div>
+    <div class="health-card"><div style="font-size:13px;font-weight:600;margin-bottom:8px">\uD83D\uDCF1 Mobile Toolbar Setup</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${['\uD83D\uDCC5 Daily Note','\u2611\uFE0F Toggle Check','\uD83D\uDD17 Insert Link','\uD83D\uDCC4 Template','B Bold','I Italic'].map(b=>`<span style="padding:6px 12px;background:var(--bg-active);border-radius:6px;font-size:11px;color:var(--text-secondary)">${b}</span>`).join('')}</div></div>`;
+  }
+  else if(type==='graduation'){
+    const allDone=completedLessons.size===lessons.length;
+    area.innerHTML=`<div class="completion-banner"><div class="cb-icon">${allDone?'\uD83C\uDF93':'\uD83C\uDFC6'}</div><div class="cb-title">${allDone?'Congratulations!':'Almost There!'}</div><div class="cb-sub">${allDone?'All 8 levels completed. You\'ve mastered Obsidian.':'Complete this final lesson to graduate.'}</div></div>
+    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">Your journey through 8 levels:</div>
+    ${[{l:'Level 1',t:'Core Basics',d:'Markdown, editing, navigation',c:'var(--accent)'},{l:'Level 2',t:'Linking & Structure',d:'Wiki links, embeds, tags, graph',c:'var(--mauve)'},{l:'Level 3',t:'Organization',d:'MOCs, properties, daily notes',c:'var(--teal)'},{l:'Level 4',t:'Core Plugins',d:'Switcher, palette, canvas, slides',c:'var(--peach)'},{l:'Level 5',t:'Community Plugins',d:'Dataview, Templater, Tasks, Kanban',c:'var(--mauve)'},{l:'Level 6',t:'Power User',d:'Advanced Dataview, CSS, automation',c:'var(--red)'},{l:'Level 7',t:'Methodologies',d:'Zettelkasten, PARA, hybrid system',c:'var(--blue)'},{l:'Level 8',t:'Maintenance',d:'Health checks, backup, mobile',c:'var(--green)'}].map((lv,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(49,50,68,.3)"><span style="font-size:12px;font-weight:700;color:${lv.c};min-width:60px">${lv.l}</span><span style="font-size:13px;font-weight:600;color:var(--text-primary);min-width:120px">${lv.t}</span><span style="font-size:12px;color:var(--text-muted)">${lv.d}</span></div>`).join('')}
+    <div style="margin-top:20px;padding:16px;background:var(--bg-surface);border-radius:8px;border-left:3px solid var(--green)"><div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:6px">What's Next?</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.6">1. Write your Vault README (this lesson's task)<br>2. Install your chosen plugins<br>3. Start with daily notes<br>4. Build connections naturally<br>5. Add structure when you feel friction<br>6. Enjoy your second brain</div></div>`;
+  }
+}
+
+function loadLesson(idx){currentLesson=idx;const l=lessons[idx];document.getElementById('lessonTitle').innerHTML=`${l.icon} ${l.title}`;document.getElementById('lessonDesc').innerHTML=l.desc;document.getElementById('taskText').innerHTML=l.task;document.getElementById('taskIcon').textContent=completedLessons.has(l.id)?'\u2705':'\u270D\uFE0F';document.getElementById('currentFileName').textContent=l.title;document.getElementById('editor').value=l.starter;document.getElementById('resultArea').innerHTML='';document.getElementById('btnVerify').style.display='inline-block';document.getElementById('btnReset').style.display='inline-block';document.getElementById('btnNext').style.display=completedLessons.has(l.id)?'inline-block':'none';renderDemo(l.demoType);buildLessonList();document.getElementById('editor').focus()}
+function verifyLesson(){if(currentLesson===null)return;const r=lessons[currentLesson].verify(document.getElementById('editor').value);const a=document.getElementById('resultArea');if(r.pass){a.innerHTML=`<span class="result-badge pass">\u2713 ${r.msg}</span>`;completedLessons.add(lessons[currentLesson].id);document.getElementById('taskIcon').textContent='\u2705';document.getElementById('btnNext').style.display='inline-block';showToast(currentLesson===lessons.length-1?'You graduated! \uD83C\uDF93':'Lesson completed!','success');if(currentLesson===lessons.length-1)renderDemo('graduation')}else{a.innerHTML=`<span class="result-badge fail">\u2717 ${r.msg}</span>`}buildLessonList()}
+function resetLesson(){if(currentLesson===null)return;document.getElementById('editor').value=lessons[currentLesson].starter;document.getElementById('resultArea').innerHTML='';renderDemo(lessons[currentLesson].demoType)}
+function nextLesson(){if(currentLesson!==null&&currentLesson<lessons.length-1)loadLesson(currentLesson+1);else showToast("All levels complete! You've mastered Obsidian. \uD83C\uDF93","success")}
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),3000)}
+document.getElementById('editor').addEventListener('input',()=>{const w=document.getElementById('editor').value.trim();document.getElementById('wordCount').textContent=(w?w.split(/\s+/).length:0)+' words'});
+document.addEventListener('keydown',e=>{if(e.key==='Tab'&&document.activeElement.id==='editor'){e.preventDefault();const ed=document.getElementById('editor'),s=ed.selectionStart;ed.value=ed.value.substring(0,s)+'  '+ed.value.substring(ed.selectionEnd);ed.selectionStart=ed.selectionEnd=s+2}});
+buildLessonList();loadLesson(0);
+</script>
+</body>
+</html>

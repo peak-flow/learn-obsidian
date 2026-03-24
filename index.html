@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learn Obsidian — Interactive Tutorial Series</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#11111b;--surface:#1e1e2e;--card:#252537;--border:#313244;--text:#cdd6f4;--sub:#a6adc8;--muted:#6c7086;--accent:#b4befe;--green:#a6e3a1;--yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;--pink:#f5c2e7;--red:#f38ba8}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px 60px}
+  .header{text-align:center;margin-bottom:48px;max-width:600px}
+  .logo{font-size:64px;margin-bottom:16px}
+  h1{font-size:36px;font-weight:800;margin-bottom:8px;background:linear-gradient(135deg,var(--accent),var(--mauve),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{font-size:16px;color:var(--sub);line-height:1.6}
+  .stats{display:flex;gap:24px;justify-content:center;margin-top:20px}
+  .stat{text-align:center}
+  .stat-num{font-size:24px;font-weight:800;color:var(--accent)}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;max-width:900px;width:100%}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;cursor:pointer;transition:all .2s;text-decoration:none;display:block;position:relative;overflow:hidden}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+  .card:nth-child(1)::before{background:var(--accent)}.card:nth-child(2)::before{background:var(--mauve)}.card:nth-child(3)::before{background:var(--teal)}.card:nth-child(4)::before{background:var(--peach)}.card:nth-child(5)::before{background:var(--mauve)}.card:nth-child(6)::before{background:var(--red)}.card:nth-child(7)::before{background:var(--blue)}.card:nth-child(8)::before{background:var(--green)}
+  .card-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .card-icon{font-size:28px}
+  .card-level{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .card-title{font-size:18px;font-weight:700;color:var(--text)}
+  .card-desc{font-size:13px;color:var(--sub);line-height:1.5;margin-bottom:14px}
+  .card-meta{display:flex;gap:8px;flex-wrap:wrap}
+  .card-tag{font-size:10px;padding:3px 8px;border-radius:10px;background:rgba(180,190,254,.1);color:var(--accent);font-weight:600}
+  .card-lessons{font-size:10px;padding:3px 8px;border-radius:10px;background:rgba(166,227,161,.1);color:var(--green);font-weight:600}
+  .footer{margin-top:48px;text-align:center;font-size:12px;color:var(--muted)}
+  .footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">&#128218;</div>
+  <h1>Learn Obsidian</h1>
+  <div class="subtitle">An interactive tutorial series with a fake Obsidian UI. Practice markdown, linking, plugins, and organization systems — all in your browser.</div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">8</div><div class="stat-label">Levels</div></div>
+    <div class="stat"><div class="stat-num">91</div><div class="stat-label">Lessons</div></div>
+    <div class="stat"><div class="stat-num">0</div><div class="stat-label">Cost</div></div>
+  </div>
+</div>
+<div class="grid">
+  <a class="card" href="level-1-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#9998;</span><div><div class="card-level">Level 1</div><div class="card-title">Core Basics</div></div></div>
+    <div class="card-desc">Markdown editing, file management, navigation. The foundation everything else builds on.</div>
+    <div class="card-meta"><span class="card-tag">Markdown</span><span class="card-tag">Shortcuts</span><span class="card-lessons">14 lessons</span></div>
+  </a>
+  <a class="card" href="level-2-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#128279;</span><div><div class="card-level">Level 2</div><div class="card-title">Linking & Structure</div></div></div>
+    <div class="card-desc">Wiki links, embeds, tags, backlinks, and graph view. What makes Obsidian different from a folder of files.</div>
+    <div class="card-meta"><span class="card-tag">Wiki Links</span><span class="card-tag">Graph</span><span class="card-tag">Tags</span><span class="card-lessons">14 lessons</span></div>
+  </a>
+  <a class="card" href="level-3-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#128194;</span><div><div class="card-level">Level 3</div><div class="card-title">Organization Systems</div></div></div>
+    <div class="card-desc">MOCs, YAML properties, daily notes, templates, and folder strategy. Structure your vault for scale.</div>
+    <div class="card-meta"><span class="card-tag">MOCs</span><span class="card-tag">Frontmatter</span><span class="card-tag">Templates</span><span class="card-lessons">13 lessons</span></div>
+  </a>
+  <a class="card" href="level-4-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#9881;</span><div><div class="card-level">Level 4</div><div class="card-title">Core Plugins</div></div></div>
+    <div class="card-desc">Built-in plugins: Quick Switcher, Command Palette, Canvas, Slides, Note Composer, and more.</div>
+    <div class="card-meta"><span class="card-tag">Plugins</span><span class="card-tag">Canvas</span><span class="card-tag">Slides</span><span class="card-lessons">12 lessons</span></div>
+  </a>
+  <a class="card" href="level-5-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#127981;</span><div><div class="card-level">Level 5</div><div class="card-title">Community Plugins</div></div></div>
+    <div class="card-desc">Dataview, Templater, Calendar, Tasks, Kanban, Excalidraw, Git, and the plugin ecosystem.</div>
+    <div class="card-meta"><span class="card-tag">Dataview</span><span class="card-tag">Templater</span><span class="card-tag">Kanban</span><span class="card-lessons">11 lessons</span></div>
+  </a>
+  <a class="card" href="level-6-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#9889;</span><div><div class="card-level">Level 6</div><div class="card-title">Power User</div></div></div>
+    <div class="card-desc">Advanced Dataview/DataviewJS, Templater deep dive, CSS customization, hotkeys, URI scheme, automation.</div>
+    <div class="card-meta"><span class="card-tag">DataviewJS</span><span class="card-tag">CSS</span><span class="card-tag">Automation</span><span class="card-lessons">12 lessons</span></div>
+  </a>
+  <a class="card" href="level-7-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#129504;</span><div><div class="card-level">Level 7</div><div class="card-title">Methodologies</div></div></div>
+    <div class="card-desc">Zettelkasten, PARA, Johnny Decimal. Compare frameworks and build your personal hybrid system.</div>
+    <div class="card-meta"><span class="card-tag">Zettelkasten</span><span class="card-tag">PARA</span><span class="card-tag">Hybrid</span><span class="card-lessons">8 lessons</span></div>
+  </a>
+  <a class="card" href="level-8-tutorial.html">
+    <div class="card-top"><span class="card-icon">&#127891;</span><div><div class="card-level">Level 8</div><div class="card-title">Vault Maintenance</div></div></div>
+    <div class="card-desc">Health checks, orphan detection, backup strategy, sync options, mobile setup, and graduation.</div>
+    <div class="card-meta"><span class="card-tag">Health</span><span class="card-tag">Backup</span><span class="card-tag">Mobile</span><span class="card-lessons">7 lessons</span></div>
+  </a>
+</div>
+<div class="footer">Built with Claude Code &mdash; <a href="https://peakflow.cloud">peakflow.cloud</a></div>
+</body>
+</html>

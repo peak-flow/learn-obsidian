@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 6 â Power User Features</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;
+    --bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;
+    --text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;
+    --yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;
+    --pink:#f5c2e7;--border:#313244;--sidebar-width:280px;
+  }
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--red)}
+  .main{display:flex;flex:1;overflow:hidden}
+
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--red);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+  .sidebar-list{flex:1;overflow-y:auto;padding:8px}
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--red)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+  .plugin-icon{font-size:16px;flex-shrink:0;width:22px;text-align:center}
+
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .kbd{display:inline-block;background:var(--bg-active);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--yellow)}
+
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--red);color:white}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+  .content-body{flex:1;display:flex;overflow:hidden}
+  .demo-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+  .demo-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .demo-area{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg-primary)}
+  .editor-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+
+  /* Dataview result blocks */
+  .dv-result{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
+  .dv-header{padding:8px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:11px;font-weight:600;color:var(--mauve);font-family:'JetBrains Mono',monospace}
+  .dv-body{padding:12px 14px}
+  .dv-table{width:100%;border-collapse:collapse;font-size:12px}
+  .dv-table th{text-align:left;padding:6px 10px;color:var(--accent);font-weight:600;border-bottom:1px solid var(--border)}
+  .dv-table td{padding:6px 10px;color:var(--text-secondary);border-bottom:1px solid rgba(49,50,68,.5)}
+  .dv-link{color:var(--accent)}.dv-tag{color:var(--teal);font-size:11px}.dv-date{color:var(--yellow)}
+
+  /* DQL interactive editor */
+  .dql-editor{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
+  .dql-input{width:100%;min-height:80px;background:transparent;border:none;color:var(--mauve);font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.6;padding:12px;outline:none;resize:vertical}
+  .dql-run{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg-secondary);border-top:1px solid var(--border)}
+  .dql-run button{padding:5px 14px;background:var(--mauve);color:var(--bg-tertiary);border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
+  .dql-run .dql-hint{font-size:11px;color:var(--text-muted)}
+
+  /* CSS snippet preview */
+  .css-preview{border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+  .css-preview-header{padding:8px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--pink)}
+  .css-preview-body{padding:20px;background:var(--bg-primary)}
+  .css-preview-body.custom-theme h1{color:var(--pink);border-bottom:2px solid var(--pink)}
+  .css-preview-body.custom-theme h2{color:var(--mauve)}
+  .css-preview-body.custom-theme a{color:var(--teal)}
+  .css-preview-body.custom-theme .callout{border-color:var(--pink);background:rgba(245,194,231,.08)}
+
+  /* Theme selector */
+  .theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+  .theme-card{background:var(--bg-surface);border:2px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:all .15s;text-align:center}
+  .theme-card:hover{border-color:var(--accent-dim)}
+  .theme-card.selected{border-color:var(--accent);background:rgba(180,190,254,.05)}
+  .theme-card .tc-preview{height:40px;border-radius:4px;margin-bottom:6px}
+  .theme-card .tc-name{font-size:11px;font-weight:600;color:var(--text-primary)}
+
+  /* Hotkey table */
+  .hotkey-row{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid rgba(49,50,68,.3)}
+  .hotkey-row:last-child{border:none}
+  .hotkey-keys{display:flex;gap:4px;min-width:140px}
+  .hotkey-key{background:var(--bg-active);border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--yellow)}
+  .hotkey-desc{font-size:13px;color:var(--text-secondary);flex:1}
+  .hotkey-cat{font-size:10px;color:var(--text-muted);background:var(--bg-active);padding:1px 6px;border-radius:4px}
+
+  /* URI builder */
+  .uri-builder{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px}
+  .uri-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .uri-label{font-size:12px;font-weight:600;color:var(--blue);min-width:70px}
+  .uri-input{flex:1;background:var(--bg-primary);border:1px solid var(--border);border-radius:4px;padding:6px 10px;color:var(--text-primary);font-size:12px;font-family:'JetBrains Mono',monospace;outline:none}
+  .uri-input:focus{border-color:var(--accent)}
+  .uri-output{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal);word-break:break-all;margin-top:8px;cursor:pointer;transition:background .15s}
+  .uri-output:hover{background:var(--bg-active)}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  .toast.info{background:rgba(137,180,250,.15);color:var(--blue);border:1px solid rgba(137,180,250,.3)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div>
+  <a href="index.html" class="back-btn">← All Levels</a>
+  <div class="titlebar-text"><span>Obsidian</span> &mdash; Level 6: Power User Features &mdash; Interactive Tutorial</div>
+  <div style="width:52px"></div>
+</div>
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-header"><h2>Power User</h2><span class="level-badge">Level 6</span></div>
+    <div class="sidebar-progress"><div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0 / 12 completed</div></div>
+    <div class="sidebar-list" id="lessonList"></div>
+  </div>
+  <div class="content">
+    <div class="lesson-header"><h1 id="lessonTitle">Power User</h1><p id="lessonDesc">Advanced features for vault mastery.</p></div>
+    <div class="instructions-bar">
+      <span id="taskIcon">&#9997;&#65039;</span>
+      <span class="task-text" id="taskText">Pick a lesson.</span>
+      <span id="resultArea"></span>
+      <button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button>
+      <button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button>
+      <button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button>
+    </div>
+    <div class="content-body">
+      <div class="demo-pane">
+        <div class="pane-tab"><span class="icon" style="color:var(--red)">&#9889;</span> <span id="demoLabel">Demo</span></div>
+        <div class="demo-area" id="demoArea"></div>
+      </div>
+      <div class="editor-pane">
+        <div class="pane-tab"><span class="icon" style="color:var(--blue)">&#9998;</span> <span id="currentFileName" style="color:var(--red)">Notes</span></div>
+        <textarea class="editor-textarea" id="editor" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="statusbar"><div id="wordCount">0 words</div><div style="flex:1"></div><div>Power user mode</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Simulated vault for Dataview
+const vault=[
+  {name:"Obsidian Setup",type:"project",status:"active",created:"2026-03-20",priority:1,tags:["obsidian"],rating:5,hours:12},
+  {name:"Recipe App",type:"project",status:"active",created:"2026-02-15",priority:2,tags:["react","cooking"],rating:4,hours:40},
+  {name:"AI Agent",type:"project",status:"someday",created:"2026-01-15",priority:3,tags:["ai","python"],rating:null,hours:0},
+  {name:"Blog Redesign",type:"project",status:"active",created:"2026-03-10",priority:2,tags:["web","css"],rating:3,hours:8},
+  {name:"Meeting 03-24",type:"meeting",status:null,created:"2026-03-24",priority:null,tags:["work"],rating:null,hours:null},
+  {name:"Book: Smart Notes",type:"reference",status:"read",created:"2026-02-01",priority:null,tags:["books"],rating:5,hours:null},
+  {name:"Book: Second Brain",type:"reference",status:"reading",created:"2026-03-15",priority:null,tags:["books"],rating:null,hours:null},
+  {name:"Home",type:"moc",status:null,created:"2026-02-01",priority:null,tags:["hub"],rating:null,hours:null},
+  {name:"Projects MOC",type:"moc",status:null,created:"2026-03-01",priority:null,tags:["moc"],rating:null,hours:null},
+  {name:"Daily 2026-03-24",type:"daily",status:null,created:"2026-03-24",priority:null,tags:["daily"],rating:null,hours:null}
+];
+
+const lessons=[
+  // 6.1 Dataview Deep Dive
+  {
+    section:"6.1 Dataview Deep Dive",id:"dv-inline",title:"Inline Fields",icon:"\uD83D\uDCDD",
+    desc:'Beyond frontmatter, Dataview reads <strong>inline fields</strong> anywhere in a note: <code>key:: value</code>. These are queryable just like frontmatter properties. Great for adding metadata mid-note without touching the YAML block.',
+    task:'Write a note with at least 4 inline fields using the <code>key:: value</code> syntax.',
+    demoType:"inline-fields",
+    starter:"# Project: Recipe App\n\nstatus:: active\npriority:: 2\ndue:: 2026-04-15\nassigned:: Dave\nestimated_hours:: 40\nactual_hours:: 12\n\n## Overview\nA personal recipe collection app.\n\n## Inline Fields Explained\n- `key:: value` â Dataview reads these as metadata\n- They work anywhere in the note body\n- They render as plain text in Reading View\n- Queryable with `WHERE` just like frontmatter\n\ncompletion:: 30%\nlast_reviewed:: 2026-03-24\n\n## When to Use Inline vs Frontmatter\n- **Frontmatter**: Core metadata (type, tags, created)\n- **Inline**: Contextual data that changes (status updates, progress)\n- **Inline**: When you want the field visible in the note body\n",
+    verify:(t)=>{const f=t.match(/^\w[\w_]*::\s*.+/gm)||[];if(f.length>=4)return{pass:true,msg:`${f.length} inline fields! Queryable anywhere in the note.`};return{pass:false,msg:`Need 4+ inline fields (key:: value). Found ${f.length}.`}}
+  },
+  {
+    section:"6.1 Dataview Deep Dive",id:"dv-table",title:"TABLE Queries",icon:"\uD83D\uDCCA",
+    desc:'<code>TABLE</code> creates spreadsheet-like views of your notes. Specify columns, filter with <code>WHERE</code>, sort with <code>SORT</code>, group with <code>GROUP BY</code>. Try queries in the interactive demo.',
+    task:'Write 3+ TABLE queries with different WHERE/SORT clauses.',
+    demoType:"dql-interactive",
+    starter:"# Dataview TABLE Reference\n\n## Basic Table\n```dataview\nTABLE status, priority, created\nFROM #project\nSORT priority ASC\n```\n\n## Filtered Table\n```dataview\nTABLE status, hours\nFROM \"projects\"\nWHERE status = \"active\"\nSORT hours DESC\n```\n\n## Calculated Columns\n```dataview\nTABLE\n  status AS \"Status\",\n  priority AS \"Pri\",\n  (date(now) - created).days AS \"Age (days)\"\nFROM #project\nWHERE status = \"active\"\n```\n\n## GROUP BY\n```dataview\nTABLE rows.file.name AS \"Notes\"\nFROM \"\"\nGROUP BY type\n```\n\n## DQL Syntax Cheatsheet\n- `FROM #tag` or `FROM \"folder\"`\n- `WHERE field = \"value\"`\n- `SORT field ASC/DESC`\n- `GROUP BY field`\n- `LIMIT 10`\n- `AS \"Column Name\"` â rename columns\n",
+    verify:(t)=>{const q=t.match(/```dataview[\s\S]*?```/g)||[];const hasTABLE=q.filter(q=>/TABLE/i.test(q));if(hasTABLE.length>=3)return{pass:true,msg:`${hasTABLE.length} TABLE queries documented!`};return{pass:false,msg:`Need 3+ TABLE query blocks. Found ${hasTABLE.length}.`}}
+  },
+  {
+    section:"6.1 Dataview Deep Dive",id:"dv-task-cal",title:"TASK & CALENDAR Queries",icon:"\u2705",
+    desc:'<code>TASK</code> aggregates tasks from across your vault. <code>CALENDAR</code> shows a date-based heatmap. Both accept the same FROM/WHERE/SORT syntax as TABLE.',
+    task:'Write TASK and CALENDAR query examples.',
+    demoType:"dql-interactive",
+    starter:"# TASK & CALENDAR Queries\n\n## All Uncompleted Tasks\n```dataview\nTASK\nWHERE !completed\nSORT due ASC\n```\n\n## Tasks from Projects Only\n```dataview\nTASK\nFROM #project\nWHERE !completed AND contains(text, \"Review\")\n```\n\n## Calendar View\n```dataview\nCALENDAR created\nFROM \"\"\n```\nShows a month calendar with dots on days that have notes.\n\n## Calendar Filtered\n```dataview\nCALENDAR date\nFROM #daily\n```\nDaily notes calendar â see journaling consistency.\n\n## Combining with Tasks Plugin\nDataview TASK and Tasks plugin both query tasks, but differently:\n- **Dataview TASK**: Basic aggregation, DQL syntax\n- **Tasks plugin**: Rich features (due dates, priorities, recurrence)\n- Use Tasks for management, Dataview for reporting\n",
+    verify:(t)=>{const hasTask=/```dataview\s*\nTASK/im.test(t);const hasCal=/CALENDAR/i.test(t);if(hasTask&&hasCal)return{pass:true,msg:"TASK + CALENDAR queries covered!"};const m=[];if(!hasTask)m.push("TASK query");if(!hasCal)m.push("CALENDAR query");return{pass:false,msg:`Need: ${m.join(" and ")}`}}
+  },
+  {
+    section:"6.1 Dataview Deep Dive",id:"dv-js",title:"DataviewJS",icon:"\uD83D\uDCBB",
+    desc:'When DQL isn\'t enough, <code>dataviewjs</code> gives you full JavaScript access to the Dataview API. Create custom views, charts, progress bars â anything JavaScript can render.',
+    task:'Write at least 2 DataviewJS examples showing what\'s possible beyond DQL.',
+    demoType:"dataviewjs",
+    starter:"# DataviewJS Examples\n\n## Project Dashboard\n```dataviewjs\nconst projects = dv.pages('#project')\n  .where(p => p.status === 'active')\n  .sort(p => p.priority);\n\ndv.header(3, `Active Projects (${projects.length})`);\n\nfor (const p of projects) {\n  const pct = Math.round((p.actual_hours / p.estimated_hours) * 100) || 0;\n  dv.paragraph(`**${p.file.name}** â ${pct}% complete`);\n}\n```\n\n## Reading List with Ratings\n```dataviewjs\nconst books = dv.pages('#books');\n\ndv.table(\n  ['Book', 'Status', 'Rating'],\n  books.map(b => [\n    b.file.link,\n    b.status || 'unread',\n    b.rating ? 'â­'.repeat(b.rating) : 'Not rated'\n  ])\n);\n```\n\n## When to Use DataviewJS\n- Custom formatting (progress bars, emojis)\n- Complex calculations (averages, aggregations)\n- Conditional rendering logic\n- Combining data from multiple queries\n- Creating charts or custom HTML\n\n## When DQL is Better\n- Simple tables and lists\n- Quick ad-hoc queries\n- Readability for non-programmers\n- Most common use cases\n",
+    verify:(t)=>{const js=t.match(/```dataviewjs[\s\S]*?```/g)||[];if(js.length>=2)return{pass:true,msg:`${js.length} DataviewJS blocks! Full JavaScript power.`};return{pass:false,msg:`Need 2+ dataviewjs blocks. Found ${js.length}.`}}
+  },
+  // 6.2 Templater Deep Dive
+  {
+    section:"6.2 Templater Deep Dive",id:"tmpl-dates",title:"Dynamic Dates & Logic",icon:"\uD83D\uDCC6",
+    desc:'Templater date commands: <code>tp.date.now()</code>, <code>tp.date.yesterday()</code>, <code>tp.date.tomorrow()</code>, custom offsets. Plus conditional logic with <code>&lt;% if/else %&gt;</code> blocks.',
+    task:'Write a template using date math, relative dates, and at least one conditional.',
+    demoType:"templater-dates",
+    starter:"# Advanced Templater: Dates & Logic\n\n## Date Commands\n```\n<% tp.date.now(\"YYYY-MM-DD\") %>              â Today\n<% tp.date.now(\"YYYY-MM-DD\", 7) %>           â 7 days from now\n<% tp.date.now(\"YYYY-MM-DD\", -7) %>          â 7 days ago\n<% tp.date.now(\"YYYY-[W]ww\") %>              â Current week number\n<% tp.date.now(\"MMMM YYYY\") %>               â Month Year\n```\n\n## Weekly Review Template\n```\n---\ntype: weekly-review\nweek: <% tp.date.now(\"YYYY-[W]ww\") %>\nfrom: <% tp.date.now(\"YYYY-MM-DD\", -6, \"YYYY-MM-DD\", \"gggg-[W]ww\") %>\nto: <% tp.date.now(\"YYYY-MM-DD\") %>\n---\n# Week <% tp.date.now(\"ww\") %> Review\n\n## What Went Well\n- <% tp.file.cursor() %>\n\n## What to Improve\n- \n\n## Next Week Priorities\n- \n```\n\n## Conditional Logic\n```\n<% if (tp.date.now(\"dddd\") === \"Monday\") { %>\n## Monday Startup\n- [ ] Check email\n- [ ] Review weekly goals\n<% } else if (tp.date.now(\"dddd\") === \"Friday\") { %>\n## Friday Wrap-up\n- [ ] Weekly review\n- [ ] Clean inbox\n<% } else { %>\n## Daily Tasks\n- [ ] Continue current work\n<% } %>\n```\n",
+    verify:(t)=>{const dates=t.match(/tp\.date\.\w+/g)||[];const cond=/if\s*\(/.test(t);if(dates.length>=3&&cond)return{pass:true,msg:`${dates.length} date commands + conditional logic!`};const m=[];if(dates.length<3)m.push("3+ date commands");if(!cond)m.push("conditional (if/else)");return{pass:false,msg:`Need: ${m.join(", ")}`}}
+  },
+  {
+    section:"6.2 Templater Deep Dive",id:"tmpl-prompts",title:"User Prompts & Suggesters",icon:"\uD83D\uDCAC",
+    desc:'<code>tp.system.prompt()</code> asks for text input. <code>tp.system.suggester()</code> presents a dropdown to choose from. Together they make templates interactive on creation.',
+    task:'Create a template that uses both prompt and suggester for dynamic note creation.',
+    demoType:"templater-prompts",
+    starter:"# Interactive Templates\n\n## Project Template with Prompts\n```\n---\ntitle: <% tp.system.prompt(\"Project name?\") %>\ntype: project\nstatus: <% tp.system.suggester(\n  [\"Active\", \"On Hold\", \"Someday\"],\n  [\"active\", \"on-hold\", \"someday\"]\n) %>\npriority: <% tp.system.suggester(\n  [\"ð´ High\", \"ð¡ Medium\", \"ð¢ Low\"],\n  [1, 2, 3]\n) %>\ncreated: <% tp.date.now(\"YYYY-MM-DD\") %>\n---\n# <% tp.file.title %>\n\n## Overview\n<% tp.system.prompt(\"Brief description?\") %>\n\n## Goals\n- [ ] <% tp.file.cursor() %>\n```\n\n## Meeting Template with Prompts  \n```\n---\ntype: meeting\ndate: <% tp.date.now(\"YYYY-MM-DD\") %>\nmeeting_type: <% tp.system.suggester(\n  [\"Standup\", \"Sprint Review\", \"1:1\", \"Planning\", \"Retro\"],\n  [\"standup\", \"sprint-review\", \"one-on-one\", \"planning\", \"retro\"]\n) %>\n---\n# <% tp.system.prompt(\"Meeting title?\") %>\n\n## Attendees\n- <% tp.system.prompt(\"Who attended?\") %>\n\n## Agenda\n- <% tp.file.cursor() %>\n\n## Action Items\n- [ ] \n```\n\n## Prompt vs Suggester\n- **Prompt**: Free text input (names, descriptions)\n- **Suggester**: Pick from options (status, priority, type)\n- Suggester shows display text, returns a different value\n",
+    verify:(t)=>{const prompt=/tp\.system\.prompt/.test(t);const suggest=/tp\.system\.suggester/.test(t);if(prompt&&suggest)return{pass:true,msg:"Interactive templates with prompt + suggester!"};const m=[];if(!prompt)m.push("tp.system.prompt()");if(!suggest)m.push("tp.system.suggester()");return{pass:false,msg:`Need: ${m.join(" and ")}`}}
+  },
+  {
+    section:"6.2 Templater Deep Dive",id:"tmpl-file-ops",title:"File & Folder Operations",icon:"\uD83D\uDCC1",
+    desc:'Templater can create/move/rename files, run system commands, and auto-apply templates to new notes in specific folders. Set up folder templates for zero-friction note creation.',
+    task:'Document folder template setup and file operations.',
+    demoType:"templater-files",
+    starter:"# Templater File Operations\n\n## Folder Templates\nSettings > Templater > Folder Templates:\n\n| Folder | Template | What it does |\n|--------|----------|--------------|\n| daily/ | daily-template | Auto-applied to new daily notes |\n| projects/ | project-template | Every new project gets this structure |\n| work/meetings/ | meeting-template | Meeting notes auto-structured |\n\n## File Operations\n```\n<% tp.file.title %>          â Current filename\n<% tp.file.folder() %>       â Current folder path  \n<% tp.file.path() %>         â Full file path\n<% tp.file.cursor() %>       â Place cursor here\n<% tp.file.cursor(2) %>      â Second cursor position (tab to jump)\n```\n\n## Move Note After Creation\n```\n<%* \nconst folder = await tp.system.suggester(\n  [\"projects/\", \"work/\", \"reference/\"],\n  [\"projects\", \"work\", \"reference\"]\n);\nawait tp.file.move(`${folder}/${tp.file.title}`);\n%>\n```\n\n## Create Note from Template\n```\n<%*\nconst title = await tp.system.prompt(\"New note title?\");\nawait tp.file.create_new(\n  tp.file.find_tfile(\"project-template\"),\n  title,\n  false,  // open note?\n  tp.file.folder()\n);\n%>\n```\n\n## Startup Template\nRun Templater on file open â auto-update properties:\n```\n<%*\n// Update 'last_opened' every time note opens\nconst file = tp.file.find_tfile(tp.file.title);\nawait app.fileManager.processFrontMatter(file, (fm) => {\n  fm.last_opened = tp.date.now(\"YYYY-MM-DD\");\n});\n%>\n```\n",
+    verify:(t)=>{const hasFolder=/folder.?template/i.test(t);const hasFileOp=/tp\.file\.(move|create_new|cursor|title)/i.test(t);const hasTable=/\|.*\|.*\|/m.test(t);if(hasFolder&&hasFileOp&&hasTable)return{pass:true,msg:"Folder templates + file operations documented!"};return{pass:false,msg:"Need: folder template config, file operation examples, and a table."}}
+  },
+  // 6.3 CSS Customization
+  {
+    section:"6.3 CSS & Themes",id:"css-themes",title:"Themes & CSS Snippets",icon:"\uD83C\uDFA8",
+    desc:'<strong>Themes</strong> change the entire look (Settings > Appearance). <strong>CSS Snippets</strong> are small .css files in <code>.obsidian/snippets/</code> that override specific styles. Use <code>cssclasses</code> frontmatter to apply CSS per note.',
+    task:'Write CSS snippet examples and document theme customization.',
+    demoType:"css-preview",
+    starter:"# CSS Customization\n\n## Installing Themes\n1. Settings > Appearance > Themes > Browse\n2. Popular: Minimal, Things, Blue Topaz, Catppuccin\n3. Switch themes instantly â non-destructive\n\n## CSS Snippets\nCreate `.obsidian/snippets/my-style.css`:\n\n### Wider Notes\n```css\n.markdown-preview-view {\n  max-width: 900px;\n  margin: 0 auto;\n}\n```\n\n### Custom Heading Colors\n```css\n.cm-header-1, .markdown-preview-view h1 {\n  color: #f5c2e7 !important;\n}\n.cm-header-2, .markdown-preview-view h2 {\n  color: #cba6f7 !important;\n}\n```\n\n### Rainbow Tags\n```css\na.tag[href*=\"project\"] { color: #89b4fa; }\na.tag[href*=\"daily\"] { color: #a6e3a1; }\na.tag[href*=\"work\"] { color: #fab387; }\n```\n\n### Per-Note Styling with cssclasses\nFrontmatter:\n```yaml\ncssclasses:\n  - wide-page\n  - cards\n```\nCSS:\n```css\n.wide-page .markdown-preview-view {\n  max-width: 100%;\n}\n.cards .dataview.table-view-table tr {\n  display: inline-block;\n  border: 1px solid var(--border);\n  border-radius: 8px;\n  padding: 12px;\n  margin: 4px;\n}\n```\n\n## Enable Snippets\nSettings > Appearance > CSS Snippets > Toggle on\n",
+    verify:(t)=>{const css=t.match(/```css[\s\S]*?```/g)||[];const hasCssClasses=/cssclasses/i.test(t);if(css.length>=3&&hasCssClasses)return{pass:true,msg:`${css.length} CSS snippets + cssclasses documented!`};return{pass:false,msg:`Need 3+ CSS code blocks and cssclasses. Found ${css.length} CSS blocks.`}}
+  },
+  // 6.4 Hotkeys & Workflows
+  {
+    section:"6.4 Hotkeys & Workflows",id:"hotkeys",title:"Custom Hotkeys",icon:"\u2328",
+    desc:'Every command can have a custom hotkey. Settings > Hotkeys â search for any command, click to assign. Build muscle memory for YOUR most-used actions.',
+    task:'Design a hotkey map: at least 8 custom keybindings for your workflow.',
+    demoType:"hotkeys",
+    starter:"# My Hotkey Map\n\n## Navigation\n| Shortcut | Action |\n|----------|--------|\n| Cmd+O | Quick Switcher |\n| Cmd+P | Command Palette |\n| Cmd+Shift+F | Search vault |\n| Cmd+E | Toggle edit/read |\n| Cmd+\\ | Split pane right |\n\n## Editing\n| Shortcut | Action |\n|----------|--------|\n| Cmd+B | Bold |\n| Cmd+I | Italic |\n| Cmd+K | Insert link |\n| Cmd+Enter | Toggle checkbox |\n| Cmd+Shift+Enter | Insert callout |\n\n## Custom (my additions)\n| Shortcut | Action |\n|----------|--------|\n| Cmd+Shift+T | Templater: Insert template |\n| Cmd+Shift+D | Daily Notes: Open today |\n| Cmd+Shift+N | QuickAdd: New project note |\n| Cmd+Shift+I | QuickAdd: Quick idea capture |\n| Cmd+Shift+M | QuickAdd: New meeting note |\n| Cmd+1 | Open Home note |\n| Cmd+2 | Open Projects MOC |\n| Cmd+3 | Open today's daily note |\n\n## Vim Mode (optional)\nSettings > Editor > Vim key bindings\n- j/k for navigation\n- dd, yy, p for editing\n- / for search\n- Best for experienced Vim users\n",
+    verify:(t)=>{const rows=t.split('\n').filter(l=>/^\|[^-]/.test(l)&&/Cmd|Ctrl|Alt|Shift/i.test(l));if(rows.length>=8)return{pass:true,msg:`${rows.length} keybindings mapped! Muscle memory = speed.`};return{pass:false,msg:`Need 8+ shortcut rows in tables. Found ${rows.length}.`}}
+  },
+  {
+    section:"6.4 Hotkeys & Workflows",id:"workspaces",title:"Workspaces",icon:"\uD83D\uDDA5",
+    desc:'<strong>Workspaces</strong> save your entire layout: which notes are open, sidebar state, pane arrangement. Switch between "Writing", "Research", "Review" layouts instantly.',
+    task:'Design at least 3 workspace layouts for different activities.',
+    demoType:"workspaces",
+    starter:"# My Workspaces\n\n## 1. Focus Writing\n- Left sidebar: closed\n- Right sidebar: closed\n- Single pane: current note only\n- Theme: zen/minimal\n- Purpose: distraction-free writing\n\n## 2. Research Mode\n- Left sidebar: file explorer + search\n- Right sidebar: backlinks + outline\n- Two panes: source note | working note\n- Purpose: reading and connecting ideas\n\n## 3. Daily Dashboard\n- Left sidebar: calendar + bookmarks\n- Main pane: today's daily note\n- Right split: Projects MOC\n- Purpose: morning planning, daily review\n\n## 4. Project Work\n- Left sidebar: file explorer filtered to project folder\n- Main pane: project note\n- Right pane: relevant code/reference\n- Right sidebar: tasks\n- Purpose: focused project execution\n\n## How to Save/Load\n1. Arrange your layout\n2. Cmd+P â \"Manage workspaces\"\n3. Save current layout with a name\n4. Load any saved workspace from the same menu\n\n## Hotkey Workflow\nAssign hotkeys to workspace loads:\n- Cmd+Alt+1 â Load \"Focus Writing\"\n- Cmd+Alt+2 â Load \"Research Mode\"\n- Cmd+Alt+3 â Load \"Daily Dashboard\"\n",
+    verify:(t)=>{const workspaces=t.match(/^##\s+\d+\./gm)||t.match(/^##\s+\w.*(Mode|Writing|Dashboard|Work|Research|Review)/gim)||[];if(workspaces.length>=3)return{pass:true,msg:`${workspaces.length} workspace layouts! Switch contexts instantly.`};return{pass:false,msg:`Design 3+ workspace layouts. Found ${workspaces.length}.`}}
+  },
+  // 6.5 URI Scheme
+  {
+    section:"6.5 Obsidian URI",id:"uri-scheme",title:"Obsidian URI Scheme",icon:"\uD83D\uDD17",
+    desc:'Obsidian registers <code>obsidian://</code> URLs that work system-wide. Open vaults, notes, searches from terminal, Alfred, Shortcuts, or other apps. Build the URI in the demo.',
+    task:'Document the URI scheme with at least 5 different URI examples.',
+    demoType:"uri-builder",
+    starter:"# Obsidian URI Reference\n\n## Open a Vault\n```\nobsidian://open?vault=peakflow\n```\n\n## Open a Specific Note\n```\nobsidian://open?vault=peakflow&file=Home\nobsidian://open?vault=peakflow&file=projects/Recipe%20App\n```\n\n## Search\n```\nobsidian://search?vault=peakflow&query=dataview\n```\n\n## Create a New Note\n```\nobsidian://new?vault=peakflow&name=Quick%20Capture&content=Captured%20at%20{{time}}\n```\n\n## Open Daily Note\n```\nobsidian://advanced-uri?vault=peakflow&daily=true\n```\n(Requires Advanced URI plugin)\n\n## Use from Terminal\n```bash\n# Open vault\nopen \"obsidian://open?vault=peakflow\"\n\n# Open specific note\nopen \"obsidian://open?vault=peakflow&file=Home\"\n\n# Search\nopen \"obsidian://search?vault=peakflow&query=TODO\"\n\n# Quick capture (create new note with content)\nopen \"obsidian://new?vault=peakflow&name=capture-$(date +%s)&content=Quick%20note\"\n```\n\n## Use from Raycast/Alfred\nCreate a workflow that runs:\n`open \"obsidian://open?vault=peakflow&file={query}\"`\nType note name â opens instantly.\n\n## Use from iOS Shortcuts\nAction: \"Open URL\"\nURL: `obsidian://open?vault=peakflow&file=Daily%20Note`\nOne-tap daily note access from home screen.\n",
+    verify:(t)=>{const uris=t.match(/obsidian:\/\/\w+/g)||[];const unique=new Set(uris.map(u=>u.match(/obsidian:\/\/(\w+)/)[1]));if(uris.length>=5)return{pass:true,msg:`${uris.length} URIs with ${unique.size} actions: ${[...unique].join(", ")}!`};return{pass:false,msg:`Need 5+ obsidian:// URIs. Found ${uris.length}.`}}
+  },
+  {
+    section:"6.5 Obsidian URI",id:"automation",title:"External Automation",icon:"\u26A1",
+    desc:'Combine Obsidian URIs with shell scripts, cron jobs, Raycast, iOS Shortcuts, and other tools. Automate note creation, daily workflows, and cross-app integration.',
+    task:'Write at least 3 automation recipes that use Obsidian URIs or the vault filesystem.',
+    demoType:"automation",
+    starter:"# Obsidian Automation Recipes\n\n## 1. Morning Routine (shell script)\n```bash\n#!/bin/bash\n# morning.sh â run at 7am via cron\n\n# Open today's daily note\nopen \"obsidian://open?vault=peakflow&file=daily/$(date +%Y-%m-%d)\"\n\n# If daily note doesn't exist, create from template\nDAILY=\"$HOME/obsidian-playground/peakflow/daily/$(date +%Y-%m-%d).md\"\nif [ ! -f \"$DAILY\" ]; then\n  cat ~/.templates/daily.md | sed \"s/{{date}}/$(date +%Y-%m-%d)/g\" > \"$DAILY\"\nfi\n```\n\n## 2. Quick Capture from Anywhere (Raycast)\nRaycast Script Command:\n```bash\n#!/bin/bash\n# @raycast.title Quick Capture\n# @raycast.argument1 { \"type\": \"text\", \"placeholder\": \"Note\" }\nNOTE=\"$1\"\nopen \"obsidian://new?vault=peakflow&name=inbox/$(date +%s)&content=${NOTE}\"\n```\n\n## 3. Git Auto-Backup (cron)\n```bash\n# crontab -e\n*/30 * * * * cd ~/obsidian-playground && git add -A && git commit -m \"auto: $(date)\" && git push\n```\n\n## 4. Web Clip to Vault (shell function)\n```bash\nclip2vault() {\n  TITLE=$(echo \"$1\" | sed 's/ /-/g')\n  curl -s \"$1\" | pandoc -f html -t markdown > \\\n    ~/obsidian-playground/peakflow/reference/web-clips/$TITLE.md\n  echo \"Clipped: $1\"\n}\n```\n\n## 5. iOS Shortcut: Daily Check-in\n1. Get Current Date â format YYYY-MM-DD\n2. Open URL: obsidian://open?vault=peakflow&file=daily/{date}\n3. Add to Home Screen as widget\n",
+    verify:(t)=>{const scripts=t.match(/```(bash|sh)[\s\S]*?```/g)||[];const recipes=t.match(/^##\s+\d+\./gm)||[];if(scripts.length>=2&&recipes.length>=3)return{pass:true,msg:`${recipes.length} automation recipes with ${scripts.length} scripts!`};return{pass:false,msg:`Need 3+ numbered recipes with 2+ script blocks. Found ${recipes.length} recipes, ${scripts.length} scripts.`}}
+  }
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// STATE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let currentLesson=null,completedLessons=new Set();
+try{const s=localStorage.getItem('obs-l6-progress');if(s)completedLessons=new Set(JSON.parse(s))}catch(e){}
+
+function buildLessonList(){
+  let html='',sec='';
+  lessons.forEach((l,i)=>{if(l.section!==sec){sec=l.section;html+=`<div class="lesson-section-title">${sec}</div>`}
+  html+=`<div class="lesson-item ${currentLesson===i?'active':''} ${completedLessons.has(l.id)?'completed':''}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?'\u2713':''}</div><span class="plugin-icon">${l.icon}</span><span>${l.title}</span></div>`});
+  document.getElementById('lessonList').innerHTML=html;
+  const t=lessons.length,d=completedLessons.size;
+  document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';
+  document.getElementById('progressText').textContent=`${d} / ${t} completed`;
+  localStorage.setItem('obs-l6-progress',JSON.stringify([...completedLessons]));
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// DEMO RENDERERS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function renderDemo(type){
+  const area=document.getElementById('demoArea');
+  area.style.padding='20px 24px';
+  const labels={'inline-fields':'Inline Fields Preview','dql-interactive':'Dataview Query Lab','dataviewjs':'DataviewJS Preview','templater-dates':'Templater Date Preview','templater-prompts':'Templater Prompt Preview','templater-files':'Folder Templates','css-preview':'Theme & CSS Preview','hotkeys':'Hotkey Reference','workspaces':'Workspace Layouts','uri-builder':'URI Builder','automation':'Automation Recipes'};
+  document.getElementById('demoLabel').textContent=labels[type]||'Demo';
+
+  if(type==='inline-fields'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">How Dataview reads inline fields from your note:</div>
+    <div class="dv-result"><div class="dv-header">\uD83D\uDCDD Detected Inline Fields</div><div class="dv-body"><table class="dv-table"><tr><th>Field</th><th>Value</th><th>Type</th></tr>
+    <tr><td>status</td><td>active</td><td style="color:var(--green)">text</td></tr>
+    <tr><td>priority</td><td>2</td><td style="color:var(--peach)">number</td></tr>
+    <tr><td>due</td><td class="dv-date">2026-04-15</td><td style="color:var(--yellow)">date</td></tr>
+    <tr><td>assigned</td><td>Dave</td><td style="color:var(--green)">text</td></tr>
+    <tr><td>estimated_hours</td><td>40</td><td style="color:var(--peach)">number</td></tr>
+    <tr><td>actual_hours</td><td>12</td><td style="color:var(--peach)">number</td></tr>
+    <tr><td>completion</td><td>30%</td><td style="color:var(--green)">text</td></tr>
+    <tr><td>last_reviewed</td><td class="dv-date">2026-03-24</td><td style="color:var(--yellow)">date</td></tr>
+    </table></div></div>
+    <div style="padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Syntax:</strong> <code style="color:var(--peach)">key:: value</code> â the double colon is what Dataview looks for. Single colon is YAML frontmatter, double colon is inline.</div>`;
+  }
+  else if(type==='dql-interactive'){
+    area.innerHTML=`<div style="margin-bottom:8px;font-size:13px;color:var(--text-secondary)">Try Dataview queries against the vault:</div>
+    <div class="dql-editor"><textarea class="dql-input" id="dqlInput" placeholder="TABLE status, priority, created\nFROM #project\nWHERE status = &quot;active&quot;\nSORT priority ASC">TABLE status, priority, created\nFROM \"\"\nWHERE type = \"project\"\nSORT priority ASC</textarea><div class="dql-run"><span class="dql-hint">Supported: TABLE, LIST | FROM, WHERE, SORT</span><button onclick="runDQL()">Run Query</button></div></div>
+    <div id="dqlResults"></div>
+    <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">Try: TABLE status WHERE type = "project" | LIST FROM "" WHERE type = "moc" | TABLE rating, tags WHERE type = "reference"</div>`;
+  }
+  else if(type==='dataviewjs'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">DataviewJS gives full JavaScript access to your vault:</div>
+    <div class="dv-result"><div class="dv-header">\uD83D\uDCBB DataviewJS: Active Projects Dashboard</div><div class="dv-body">
+    <h3 style="font-size:14px;color:var(--text-primary);margin-bottom:8px">Active Projects (3)</h3>
+    ${vault.filter(n=>n.status==='active').map(n=>`<div style="padding:6px 0;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(49,50,68,.3)"><span class="dv-link">${n.name}</span><div style="flex:1;height:6px;background:var(--bg-active);border-radius:3px;overflow:hidden"><div style="height:100%;background:var(--green);width:${n.hours?Math.round(n.hours/(n.hours+20)*100):0}%;border-radius:3px"></div></div><span style="font-size:11px;color:var(--text-muted)">${n.hours||0}h</span></div>`).join('')}
+    </div></div>
+    <div class="dv-result"><div class="dv-header">\uD83D\uDCBB DataviewJS: Book Ratings</div><div class="dv-body"><table class="dv-table"><tr><th>Book</th><th>Status</th><th>Rating</th></tr>
+    ${vault.filter(n=>n.tags.includes('books')).map(n=>`<tr><td class="dv-link">${n.name}</td><td>${n.status||'unread'}</td><td>${n.rating?'\u2B50'.repeat(n.rating):'Not rated'}</td></tr>`).join('')}
+    </table></div></div>
+    <div style="padding:10px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted);margin-top:8px"><strong style="color:var(--yellow)">Key difference:</strong> DQL is declarative (describe what you want). DataviewJS is imperative (code how to get it). Use DQL for 90% of queries, DataviewJS for custom rendering.</div>`;
+  }
+  else if(type==='templater-dates'){
+    const now=new Date();
+    const fmt=(d,f)=>{const months=['January','February','March','April','May','June','July','August','September','October','November','December'];const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];if(f==='YYYY-MM-DD')return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;if(f==='dddd')return days[d.getDay()];if(f==='dddd, MMMM D, YYYY')return `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;return d.toLocaleDateString()};
+    const yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);
+    const tomorrow=new Date(now);tomorrow.setDate(tomorrow.getDate()+1);
+    const nextWeek=new Date(now);nextWeek.setDate(nextWeek.getDate()+7);
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Live Templater date resolution:</div>
+    <div style="background:var(--bg-surface);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:2">
+    <div><span style="color:var(--text-muted)">tp.date.now("YYYY-MM-DD")</span> <span style="color:var(--text-muted)">\u2192</span> <span style="color:var(--green)">${fmt(now,'YYYY-MM-DD')}</span></div>
+    <div><span style="color:var(--text-muted)">tp.date.now("dddd")</span> <span style="color:var(--text-muted)">\u2192</span> <span style="color:var(--green)">${fmt(now,'dddd')}</span></div>
+    <div><span style="color:var(--text-muted)">tp.date.now("dddd, MMMM D, YYYY")</span> <span style="color:var(--text-muted)">\u2192</span> <span style="color:var(--green)">${fmt(now,'dddd, MMMM D, YYYY')}</span></div>
+    <div><span style="color:var(--text-muted)">tp.date.yesterday("YYYY-MM-DD")</span> <span style="color:var(--text-muted)">\u2192</span> <span style="color:var(--yellow)">${fmt(yesterday,'YYYY-MM-DD')}</span></div>
+    <div><span style="color:var(--text-muted)">tp.date.tomorrow("YYYY-MM-DD")</span> <span style="color:var(--text-muted)">\u2192</span> <span style="color:var(--yellow)">${fmt(tomorrow,'YYYY-MM-DD')}</span></div>
+    <div><span style="color:var(--text-muted)">tp.date.now("YYYY-MM-DD", 7)</span> <span style="color:var(--text-muted)">\u2192</span> <span style="color:var(--peach)">${fmt(nextWeek,'YYYY-MM-DD')}</span></div>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Format tokens:</strong> YYYY=year, MM=month, DD=day, dddd=day name, MMMM=month name, ww=week number, HH:mm=time</div>`;
+  }
+  else if(type==='templater-prompts'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Templater prompts appear when a template is inserted:</div>
+    <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px">
+      <div style="padding:12px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:13px;font-weight:600">tp.system.prompt("Project name?")</div>
+      <div style="padding:16px"><input style="width:100%;padding:10px;background:var(--bg-primary);border:1px solid var(--accent);border-radius:6px;color:var(--text-primary);font-size:14px;outline:none" value="Recipe App" placeholder="Type your answer..."><div style="margin-top:8px;text-align:right"><button style="padding:6px 16px;background:var(--accent);color:var(--bg-tertiary);border:none;border-radius:6px;cursor:pointer;font-weight:600">Submit</button></div></div>
+    </div>
+    <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px">
+      <div style="padding:12px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:13px;font-weight:600">tp.system.suggester(["High","Med","Low"], [1,2,3])</div>
+      <div style="padding:8px">${['High','Medium','Low'].map((v,i)=>`<div style="padding:10px 16px;border-radius:6px;cursor:pointer;${i===1?'background:var(--bg-active);color:var(--accent)':'color:var(--text-secondary)'};transition:all .15s;margin-bottom:2px" onmouseenter="this.style.background='var(--bg-active)'" onmouseleave="this.style.background='${i===1?'var(--bg-active)':''}'">${['\uD83D\uDD34','\uD83D\uDFE1','\uD83D\uDFE2'][i]} ${v}</div>`).join('')}</div>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Key insight:</strong> Suggester shows display text (left) but returns a different value (1, 2, 3). This lets you show friendly labels while storing machine-readable values.</div>`;
+  }
+  else if(type==='templater-files'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Folder templates auto-apply when creating notes in specific folders:</div>
+    <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px">
+      <div style="padding:10px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--teal)">Folder Template Mapping</div>
+      <div style="padding:12px">${[['daily/','daily-template.md','\uD83D\uDCC5'],['projects/','project-template.md','\uD83D\uDCC1'],['work/meetings/','meeting-template.md','\uD83E\uDD1D']].map(([f,t,i])=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(49,50,68,.3)"><span style="font-size:16px">${i}</span><span style="font-size:13px;color:var(--accent);font-family:'JetBrains Mono',monospace;min-width:140px">${f}</span><span style="color:var(--text-muted)">\u2192</span><span style="font-size:12px;color:var(--text-secondary)">${t}</span></div>`).join('')}</div>
+    </div>
+    <div style="padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--yellow)">Setup:</strong> Settings \u2192 Templater \u2192 Folder Templates \u2192 Add. Each row maps a folder to a template file. New notes in that folder auto-get the template.</div>`;
+  }
+  else if(type==='css-preview'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Preview: default vs custom CSS snippet</div>
+    <div class="theme-grid">
+      ${[{name:'Default',bg:'linear-gradient(135deg,#1e1e2e,#313244)',accent:'#b4befe'},{name:'Catppuccin',bg:'linear-gradient(135deg,#1e1e2e,#45475a)',accent:'#cba6f7'},{name:'Minimal',bg:'linear-gradient(135deg,#1a1a1a,#2d2d2d)',accent:'#ffffff'},{name:'Things',bg:'linear-gradient(135deg,#1c1c1e,#2c2c2e)',accent:'#5ac8fa'},{name:'Blue Topaz',bg:'linear-gradient(135deg,#0d1117,#161b22)',accent:'#58a6ff'},{name:'Nord',bg:'linear-gradient(135deg,#2e3440,#3b4252)',accent:'#88c0d0'}].map((t,i)=>`<div class="theme-card ${i===1?'selected':''}" onclick="this.parentElement.querySelectorAll('.theme-card').forEach(c=>c.classList.remove('selected'));this.classList.add('selected')"><div class="tc-preview" style="background:${t.bg};border:1px solid ${t.accent}40"></div><div class="tc-name">${t.name}</div></div>`).join('')}
+    </div>
+    <div class="css-preview"><div class="css-preview-header">\uD83C\uDFA8 CSS Snippet Preview (custom heading colors)</div><div class="css-preview-body custom-theme"><h1 style="font-size:20px;margin-bottom:8px;color:#f5c2e7;border-bottom:2px solid #f5c2e7;padding-bottom:4px">H1: Pink Headings</h1><h2 style="font-size:16px;margin-bottom:6px;color:#cba6f7">H2: Purple Subheadings</h2><p style="font-size:13px;color:var(--text-secondary)">Body text stays readable. Links become <span style="color:#94e2d5;border-bottom:1px dashed #94e2d5">teal colored</span>.</p><div class="callout" style="border-color:#f5c2e7;background:rgba(245,194,231,.08);padding:8px 12px;border-radius:6px;border-left:3px solid #f5c2e7;font-size:12px"><span style="color:#f5c2e7;font-weight:600">\uD83D\uDCA1 Callouts</span> match the theme too.</div></div></div>`;
+  }
+  else if(type==='hotkeys'){
+    const hotkeys=[
+      {keys:['\u2318','O'],desc:'Quick Switcher',cat:'Nav'},
+      {keys:['\u2318','P'],desc:'Command Palette',cat:'Nav'},
+      {keys:['\u2318','E'],desc:'Toggle Edit/Read',cat:'Nav'},
+      {keys:['\u2318','\u21E7','F'],desc:'Search Vault',cat:'Nav'},
+      {keys:['\u2318','\\'],desc:'Split Pane Right',cat:'Nav'},
+      {keys:['\u2318','B'],desc:'Bold',cat:'Edit'},
+      {keys:['\u2318','I'],desc:'Italic',cat:'Edit'},
+      {keys:['\u2318','K'],desc:'Insert Link',cat:'Edit'},
+      {keys:['\u2318','\u21A9'],desc:'Toggle Checkbox',cat:'Edit'},
+      {keys:['\u2318','\u21E7','T'],desc:'Insert Template',cat:'Plugin'},
+      {keys:['\u2318','\u21E7','D'],desc:'Open Daily Note',cat:'Plugin'},
+    ];
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Default hotkeys (customize in Settings \u2192 Hotkeys):</div><div style="background:var(--bg-surface);border-radius:8px;padding:12px">
+    ${hotkeys.map(h=>`<div class="hotkey-row"><div class="hotkey-keys">${h.keys.map(k=>`<span class="hotkey-key">${k}</span>`).join('')}</div><span class="hotkey-desc">${h.desc}</span><span class="hotkey-cat">${h.cat}</span></div>`).join('')}
+    </div><div style="margin-top:12px;font-size:12px;color:var(--text-muted)">All hotkeys are customizable. Search any command in Settings \u2192 Hotkeys and assign your preferred shortcut.</div>`;
+  }
+  else if(type==='workspaces'){
+    const layouts=[
+      {name:'Focus Writing',icon:'\u270D\uFE0F',panels:['Editor Only'],color:'var(--green)'},
+      {name:'Research',icon:'\uD83D\uDD0D',panels:['Explorer','Editor','Backlinks + Outline'],color:'var(--blue)'},
+      {name:'Dashboard',icon:'\uD83D\uDCCA',panels:['Calendar','Daily Note','Projects MOC'],color:'var(--yellow)'},
+      {name:'Project Work',icon:'\uD83D\uDEE0',panels:['Explorer','Project Note','Reference','Tasks'],color:'var(--peach)'}
+    ];
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Save and switch entire window layouts:</div>
+    ${layouts.map(l=>`<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:8px;cursor:pointer;transition:all .15s" onmouseenter="this.style.borderColor='${l.color}'" onmouseleave="this.style.borderColor='var(--border)'"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:18px">${l.icon}</span><span style="font-size:14px;font-weight:600;color:${l.color}">${l.name}</span></div><div style="display:flex;gap:4px">${l.panels.map(p=>`<span style="font-size:10px;padding:2px 8px;background:var(--bg-active);border-radius:4px;color:var(--text-muted)">${p}</span>`).join('')}</div></div>`).join('')}
+    <div style="font-size:12px;color:var(--text-muted);margin-top:8px">Cmd+P \u2192 "Manage workspaces" \u2192 Save/Load. Assign hotkeys to your favorite layouts.</div>`;
+  }
+  else if(type==='uri-builder'){
+    area.innerHTML=`<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Build an Obsidian URI:</div>
+    <div class="uri-builder">
+      <div class="uri-row"><span class="uri-label">Action</span><select class="uri-input" id="uriAction" onchange="updateURI()" style="cursor:pointer"><option value="open">Open Note</option><option value="search">Search</option><option value="new">New Note</option></select></div>
+      <div class="uri-row"><span class="uri-label">Vault</span><input class="uri-input" id="uriVault" value="peakflow" oninput="updateURI()"></div>
+      <div class="uri-row" id="uriFileRow"><span class="uri-label">File</span><input class="uri-input" id="uriFile" value="Home" oninput="updateURI()"></div>
+      <div class="uri-row" id="uriQueryRow" style="display:none"><span class="uri-label">Query</span><input class="uri-input" id="uriQuery" value="dataview" oninput="updateURI()"></div>
+      <div class="uri-row" id="uriContentRow" style="display:none"><span class="uri-label">Content</span><input class="uri-input" id="uriContent" value="Quick capture" oninput="updateURI()"></div>
+      <div class="uri-output" id="uriOutput" onclick="navigator.clipboard.writeText(this.textContent);showToast('Copied!','info')">obsidian://open?vault=peakflow&file=Home</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Click the URI to copy. Run with: <code style="color:var(--peach)">open "URI"</code> in terminal.</div>
+    </div>`;
+    setTimeout(updateURI,50);
+  }
+  else{
+    area.innerHTML=`<div style="text-align:center;padding:40px"><div style="font-size:48px;margin-bottom:12px">\u26A1</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Automation Recipes</div><div style="font-size:12px;color:var(--text-secondary);max-width:380px;margin:0 auto">Combine Obsidian URIs with shell scripts, cron, Raycast, and iOS Shortcuts. Write your recipes in the editor.</div></div>`;
+  }
+}
+
+function updateURI(){
+  const action=document.getElementById('uriAction').value;
+  const vault=encodeURIComponent(document.getElementById('uriVault').value);
+  document.getElementById('uriFileRow').style.display=action==='search'?'none':'flex';
+  document.getElementById('uriQueryRow').style.display=action==='search'?'flex':'none';
+  document.getElementById('uriContentRow').style.display=action==='new'?'flex':'none';
+  let uri=`obsidian://${action}?vault=${vault}`;
+  if(action==='open')uri+=`&file=${encodeURIComponent(document.getElementById('uriFile').value)}`;
+  if(action==='search')uri+=`&query=${encodeURIComponent(document.getElementById('uriQuery').value)}`;
+  if(action==='new'){uri+=`&name=${encodeURIComponent(document.getElementById('uriFile').value)}&content=${encodeURIComponent(document.getElementById('uriContent').value)}`}
+  document.getElementById('uriOutput').textContent=uri;
+}
+
+// Simple DQL engine
+function runDQL(){
+  const q=document.getElementById('dqlInput').value.trim();
+  const res=document.getElementById('dqlResults');
+  const isTABLE=/^TABLE/i.test(q);const isLIST=/^LIST/i.test(q);
+  // Parse WHERE
+  let filtered=[...vault];
+  const whereMatch=q.match(/WHERE\s+(.+?)(?:\n|SORT|LIMIT|$)/i);
+  if(whereMatch){
+    const cond=whereMatch[1].trim();
+    const eqMatch=cond.match(/(\w+)\s*=\s*"([^"]+)"/);
+    if(eqMatch)filtered=filtered.filter(n=>n[eqMatch[1]]===eqMatch[2]);
+    const neqMatch=cond.match(/(\w+)\s*!=\s*"([^"]+)"/);
+    if(neqMatch)filtered=filtered.filter(n=>n[neqMatch[1]]!==neqMatch[2]);
+  }
+  // Parse FROM
+  const fromMatch=q.match(/FROM\s+(?:#(\w+)|"([^"]*)")/i);
+  if(fromMatch){
+    const tag=fromMatch[1],folder=fromMatch[2];
+    if(tag)filtered=filtered.filter(n=>n.tags.includes(tag));
+  }
+  // Parse SORT
+  const sortMatch=q.match(/SORT\s+(\w+)\s+(ASC|DESC)/i);
+  if(sortMatch){
+    const field=sortMatch[1],dir=sortMatch[2].toUpperCase();
+    filtered.sort((a,b)=>{const av=a[field]||'',bv=b[field]||'';return dir==='ASC'?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av))});
+  }
+  // Parse columns for TABLE
+  let cols=[];
+  if(isTABLE){
+    const colMatch=q.match(/^TABLE\s+(.+?)(?:\n|FROM|$)/im);
+    if(colMatch)cols=colMatch[1].split(',').map(c=>c.trim().replace(/\s+AS\s+"[^"]+"/i,''));
+    if(cols.length===0||cols[0]==='')cols=['type','status','created'];
+  }
+  // Render
+  let html='';
+  if(isTABLE){
+    html=`<div class="dv-result"><div class="dv-header">${q.split('\n')[0]}</div><div class="dv-body"><table class="dv-table"><tr><th>File</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+    filtered.forEach(n=>{html+=`<tr><td class="dv-link">${n.name}</td>${cols.map(c=>{const v=n[c];if(v===null||v===undefined)return'<td>-</td>';if(Array.isArray(v))return`<td>${v.map(t=>`<span class="dv-tag">#${t}</span>`).join(' ')}</td>`;if(/^\d{4}-\d{2}/.test(String(v)))return`<td class="dv-date">${v}</td>`;return`<td>${v}</td>`}).join('')}</tr>`});
+    html+='</table></div></div>';
+  }else{
+    html=`<div class="dv-result"><div class="dv-header">${q.split('\n')[0]}</div><div class="dv-body"><ul class="dv-list">`;
+    filtered.forEach(n=>html+=`<li>\u2022 <span class="dv-link">${n.name}</span></li>`);
+    html+='</ul></div></div>';
+  }
+  html+=`<div style="font-size:11px;color:var(--text-muted)">${filtered.length} results</div>`;
+  res.innerHTML=html;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSON MANAGEMENT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function loadLesson(idx){
+  currentLesson=idx;const l=lessons[idx];
+  document.getElementById('lessonTitle').innerHTML=`${l.icon} ${l.title}`;
+  document.getElementById('lessonDesc').innerHTML=l.desc;
+  document.getElementById('taskText').innerHTML=l.task;
+  document.getElementById('taskIcon').textContent=completedLessons.has(l.id)?'\u2705':'\u270D\uFE0F';
+  document.getElementById('currentFileName').textContent=l.title;
+  document.getElementById('editor').value=l.starter;
+  document.getElementById('resultArea').innerHTML='';
+  document.getElementById('btnVerify').style.display='inline-block';
+  document.getElementById('btnReset').style.display='inline-block';
+  document.getElementById('btnNext').style.display=completedLessons.has(l.id)?'inline-block':'none';
+  renderDemo(l.demoType);buildLessonList();document.getElementById('editor').focus();
+}
+function verifyLesson(){
+  if(currentLesson===null)return;
+  const result=lessons[currentLesson].verify(document.getElementById('editor').value);
+  const area=document.getElementById('resultArea');
+  if(result.pass){area.innerHTML=`<span class="result-badge pass">\u2713 ${result.msg}</span>`;completedLessons.add(lessons[currentLesson].id);document.getElementById('taskIcon').textContent='\u2705';document.getElementById('btnNext').style.display='inline-block';showToast('Lesson completed!','success')}
+  else{area.innerHTML=`<span class="result-badge fail">\u2717 ${result.msg}</span>`}
+  buildLessonList();
+}
+function resetLesson(){if(currentLesson===null)return;document.getElementById('editor').value=lessons[currentLesson].starter;document.getElementById('resultArea').innerHTML='';renderDemo(lessons[currentLesson].demoType)}
+function nextLesson(){if(currentLesson!==null&&currentLesson<lessons.length-1)loadLesson(currentLesson+1);else showToast("Level 6 complete! You're a power user now.","success")}
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),2500)}
+
+document.getElementById('editor').addEventListener('input',()=>{const w=document.getElementById('editor').value.trim();document.getElementById('wordCount').textContent=(w?w.split(/\s+/).length:0)+' words'});
+document.addEventListener('keydown',e=>{if(e.key==='Tab'&&document.activeElement.id==='editor'){e.preventDefault();const ed=document.getElementById('editor'),s=ed.selectionStart;ed.value=ed.value.substring(0,s)+'  '+ed.value.substring(ed.selectionEnd);ed.selectionStart=ed.selectionEnd=s+2}});
+
+buildLessonList();loadLesson(0);
+</script>
+</body>
+</html>

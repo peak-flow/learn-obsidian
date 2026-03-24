@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 2 â Linking & Structure</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;
+    --bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;
+    --text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;
+    --yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;
+    --pink:#f5c2e7;--border:#313244;--sidebar-width:280px;--right-panel-width:260px;
+  }
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--accent)}
+
+  .main{display:flex;flex:1;overflow:hidden}
+
+  /* Sidebar */
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--mauve);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease;width:0%}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+
+  /* Tabs under sidebar header */
+  .sidebar-tabs{display:flex;border-bottom:1px solid var(--border)}
+  .sidebar-tab{flex:1;padding:8px;text-align:center;font-size:11px;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:.3px}
+  .sidebar-tab:hover{color:var(--text-secondary);background:var(--bg-hover)}
+  .sidebar-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+  .sidebar-panel{flex:1;overflow-y:auto;padding:8px;display:none}
+  .sidebar-panel.active{display:block}
+
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--accent)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;transition:all .15s}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+
+  /* Vault file tree */
+  .vault-file{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s}
+  .vault-file:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .vault-file.active{background:var(--bg-active);color:var(--accent)}
+  .vault-file .file-icon{font-size:14px;flex-shrink:0;width:18px;text-align:center}
+  .vault-folder{padding:6px 10px;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.3px;margin-top:8px}
+
+  /* Content area */
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .kbd{display:inline-block;background:var(--bg-active);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--yellow)}
+
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .instructions-bar .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .instructions-bar .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--accent);color:var(--bg-tertiary)}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Editor area */
+  .editor-area{flex:1;display:flex;overflow:hidden}
+  .editor-pane,.preview-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane{border-right:1px solid var(--border)}
+  .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .pane-tab .icon{font-size:14px}.pane-tab.edit-tab .icon{color:var(--blue)}.pane-tab.preview-tab .icon{color:var(--green)}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+  .editor-textarea::placeholder{color:var(--text-muted)}
+
+  .preview-content{flex:1;background:#1a1a2e;padding:20px 28px;overflow-y:auto;font-size:15px;line-height:1.7}
+
+  /* Right panel */
+  .right-panel{width:var(--right-panel-width);background:var(--bg-secondary);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+  .right-panel-tabs{display:flex;border-bottom:1px solid var(--border)}
+  .right-panel-tab{flex:1;padding:8px 4px;text-align:center;font-size:10px;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:.3px}
+  .right-panel-tab:hover{color:var(--text-secondary)}.right-panel-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .right-panel-content{flex:1;overflow-y:auto;padding:12px}
+  .right-panel-content.hidden{display:none}
+
+  .backlink-item{padding:8px 10px;border-radius:6px;margin-bottom:4px;background:var(--bg-surface);cursor:pointer;transition:all .15s}
+  .backlink-item:hover{background:var(--bg-active)}
+  .backlink-title{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:2px}
+  .backlink-context{font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .tag-item{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:var(--bg-surface);margin:2px;font-size:12px;color:var(--teal);cursor:pointer;transition:all .15s}
+  .tag-item:hover{background:var(--bg-active)}
+  .tag-count{font-size:10px;color:var(--text-muted);background:var(--bg-active);padding:1px 5px;border-radius:8px}
+
+  .outlink-item{padding:6px 10px;border-radius:6px;margin-bottom:3px;cursor:pointer;transition:all .15s;font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:6px}
+  .outlink-item:hover{background:var(--bg-hover);color:var(--accent)}
+  .outlink-item .link-icon{color:var(--accent);font-size:10px}
+
+  .section-label{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+  .section-label:first-child{margin-top:0}
+
+  /* Graph view */
+  .graph-container{position:relative;width:100%;height:100%;background:var(--bg-tertiary);border-radius:8px;overflow:hidden}
+  .graph-container canvas{width:100%;height:100%}
+  .graph-legend{position:absolute;bottom:8px;left:8px;font-size:10px;color:var(--text-muted);background:rgba(17,17,27,.8);padding:6px 10px;border-radius:6px}
+  .graph-legend div{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .legend-dot{width:8px;height:8px;border-radius:50%}
+
+  /* Graph scenario controls */
+  .scenario-bar{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:10}
+  .scenario-btn{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:rgba(17,17,27,.85);color:var(--text-secondary);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;backdrop-filter:blur(8px)}
+  .scenario-btn:hover{background:var(--bg-active);color:var(--text-primary);border-color:var(--accent-dim)}
+  .scenario-btn.active{background:rgba(180,190,254,.15);color:var(--accent);border-color:var(--accent)}
+  .graph-explainer{position:absolute;top:8px;right:8px;width:220px;background:rgba(17,17,27,.9);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;line-height:1.5;backdrop-filter:blur(8px);z-index:10}
+  .graph-explainer .pattern-name{font-weight:700;font-size:13px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .graph-explainer .pattern-desc{color:var(--text-secondary)}
+  .graph-explainer .pattern-insight{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--text-muted);font-size:11px;font-style:italic}
+
+  /* Markdown preview styles */
+  .preview-content h1{font-size:26px;font-weight:700;margin:0 0 16px;color:var(--text-primary);border-bottom:1px solid var(--border);padding-bottom:8px}
+  .preview-content h2{font-size:21px;font-weight:600;margin:20px 0 12px;color:var(--text-primary)}
+  .preview-content h3{font-size:17px;font-weight:600;margin:16px 0 8px;color:var(--text-primary)}
+  .preview-content p{margin:0 0 12px}.preview-content strong{color:var(--text-primary);font-weight:600}.preview-content em{color:var(--pink)}
+  .preview-content code{background:var(--bg-surface);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--peach)}
+  .preview-content pre{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:8px;padding:16px;margin:12px 0;overflow-x:auto}
+  .preview-content pre code{background:none;padding:0;font-size:13px;color:var(--text-primary)}
+  .preview-content ul,.preview-content ol{margin:0 0 12px;padding-left:24px}.preview-content li{margin:4px 0}
+  .preview-content blockquote{border-left:3px solid var(--accent);padding:8px 16px;margin:12px 0;background:rgba(180,190,254,.05);color:var(--text-secondary);border-radius:0 6px 6px 0}
+  .preview-content hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+  .preview-content table{border-collapse:collapse;width:100%;margin:12px 0}
+  .preview-content th,.preview-content td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:13px}
+  .preview-content th{background:var(--bg-surface);font-weight:600;color:var(--accent)}
+  .preview-content a{color:var(--blue);text-decoration:none}
+  .preview-content input[type="checkbox"]{margin-right:6px;accent-color:var(--accent);transform:scale(1.1)}
+
+  .wiki-link{color:var(--accent);text-decoration:none;border-bottom:1px dashed var(--accent-dim);cursor:pointer;transition:all .15s}
+  .wiki-link:hover{border-bottom-style:solid;color:#d0d5ff}
+  .wiki-link.unresolved{color:var(--text-muted);border-bottom-color:var(--text-muted);opacity:.7}
+  .wiki-link-alias{color:var(--accent)}
+
+  .embed-block{background:var(--bg-surface);border:1px solid var(--border);border-left:3px solid var(--mauve);border-radius:6px;padding:12px 16px;margin:12px 0;font-size:13px}
+  .embed-block .embed-title{font-size:11px;color:var(--mauve);margin-bottom:6px;font-weight:600;display:flex;align-items:center;gap:4px}
+  .embed-block .embed-content{color:var(--text-secondary);line-height:1.6}
+
+  .tag-render{color:var(--teal);background:rgba(148,226,213,.08);padding:1px 6px;border-radius:4px;font-size:13px;cursor:pointer}
+  .tag-render:hover{background:rgba(148,226,213,.15)}
+
+  .block-ref{color:var(--mauve);font-size:11px;vertical-align:super;cursor:help}
+
+  /* Callouts */
+  .callout{border-radius:8px;padding:12px 16px;margin:12px 0;border-left:4px solid}
+  .callout-title{font-weight:600;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .callout-content{font-size:14px}
+  .callout-note{background:rgba(137,180,250,.08);border-color:var(--blue)}.callout-note .callout-title{color:var(--blue)}
+  .callout-tip{background:rgba(148,226,213,.08);border-color:var(--teal)}.callout-tip .callout-title{color:var(--teal)}
+  .callout-info{background:rgba(137,180,250,.08);border-color:var(--blue)}.callout-info .callout-title{color:var(--blue)}
+  .callout-example{background:rgba(203,166,247,.08);border-color:var(--mauve)}.callout-example .callout-title{color:var(--mauve)}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  .toast.info{background:rgba(137,180,250,.15);color:var(--blue);border:1px solid rgba(137,180,250,.3)}
+
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div>
+  <a href="index.html" class="back-btn">← All Levels</a>
+  <div class="titlebar-text"><span>Obsidian</span> &mdash; Level 2: Linking & Structure &mdash; Interactive Tutorial</div>
+  <div style="width:52px"></div>
+</div>
+
+<div class="main">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>Explorer</h2>
+      <span class="level-badge">Level 2 &mdash; Linking</span>
+    </div>
+    <div class="sidebar-progress">
+      <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0 / 14 completed</div>
+    </div>
+    <div class="sidebar-tabs">
+      <div class="sidebar-tab active" onclick="switchSidebarTab('lessons')">Lessons</div>
+      <div class="sidebar-tab" onclick="switchSidebarTab('vault')">Vault</div>
+    </div>
+    <div class="sidebar-panel active" id="panelLessons"></div>
+    <div class="sidebar-panel" id="panelVault"></div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <div class="lesson-header">
+      <h1 id="lessonTitle">Welcome to Level 2</h1>
+      <p id="lessonDesc">Select a lesson to start learning about links, embeds, tags, and the graph view.</p>
+    </div>
+    <div class="instructions-bar" id="instructionsBar">
+      <span id="taskIcon">&#9997;&#65039;</span>
+      <span class="task-text" id="taskText">Pick a lesson on the left to begin.</span>
+      <span id="resultArea"></span>
+      <button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button>
+      <button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button>
+      <button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button>
+    </div>
+    <div class="editor-area" id="editorArea">
+      <div class="editor-pane">
+        <div class="pane-tab edit-tab"><span class="icon">&#9998;</span> Editing &mdash; <span id="currentFileName" style="color:var(--accent)">untitled</span></div>
+        <textarea class="editor-textarea" id="editor" placeholder="Start typing..." spellcheck="false"></textarea>
+      </div>
+      <div class="preview-pane">
+        <div class="pane-tab preview-tab"><span class="icon">&#9673;</span> Reading View</div>
+        <div class="preview-content" id="preview"></div>
+      </div>
+    </div>
+    <!-- Graph view (hidden by default, shown for graph lessons) -->
+    <div id="graphArea" style="display:none;flex:1;padding:16px;overflow:hidden">
+      <div class="graph-container" id="graphContainer">
+        <canvas id="graphCanvas"></canvas>
+        <div class="graph-legend" id="graphLegend"></div>
+        <div class="scenario-bar" id="scenarioBar" style="display:none">
+          <div class="scenario-btn active" onclick="loadScenario('vault')">Your Vault</div>
+          <div class="scenario-btn" onclick="loadScenario('hub')">Hub &amp; Spokes</div>
+          <div class="scenario-btn" onclick="loadScenario('clusters')">Clusters</div>
+          <div class="scenario-btn" onclick="loadScenario('bridge')">Bridge Note</div>
+          <div class="scenario-btn" onclick="loadScenario('orphans')">Orphans</div>
+        </div>
+        <div class="graph-explainer" id="graphExplainer" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel: Backlinks, Outgoing, Tags -->
+  <div class="right-panel">
+    <div class="right-panel-tabs">
+      <div class="right-panel-tab active" onclick="switchRightTab('backlinks')">Backlinks</div>
+      <div class="right-panel-tab" onclick="switchRightTab('outgoing')">Outgoing</div>
+      <div class="right-panel-tab" onclick="switchRightTab('tags')">Tags</div>
+    </div>
+    <div class="right-panel-content" id="rpBacklinks"></div>
+    <div class="right-panel-content hidden" id="rpOutgoing"></div>
+    <div class="right-panel-content hidden" id="rpTags"></div>
+  </div>
+</div>
+
+<div class="statusbar">
+  <div id="wordCount">0 words</div>
+  <div id="linkCount" style="color:var(--accent)">0 links</div>
+  <div id="tagCount" style="color:var(--teal)">0 tags</div>
+  <div style="flex:1"></div>
+  <div>Live Preview</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SIMULATED VAULT â multiple notes that can reference each other
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const vaultNotes = {
+  "My Projects": {
+    folder: "root",
+    content: `# My Projects\n\nThis is my main hub for tracking everything.\n\n## Active\n- [[Obsidian Setup]] - Learning the tool\n- [[Recipe Collection]] - Cooking adventures\n\n## Archived\n- Old project notes\n`,
+    tags: ["#hub", "#index"]
+  },
+  "Obsidian Setup": {
+    folder: "root",
+    content: `# Obsidian Setup\n\nNotes on getting my vault organized.\n\n## Plugins to Try\n- Dataview\n- Templater\n- Calendar\n\n## Key Shortcuts\n- Cmd+O â Quick switcher\n- Cmd+P â Command palette\n\nRelated: [[My Projects]]\n`,
+    tags: ["#obsidian", "#setup"]
+  },
+  "Daily Note 2026-03-24": {
+    folder: "daily",
+    content: `# Daily Note â 2026-03-24\n\n## Tasks\n- [x] Morning coffee\n- [ ] Work on [[Obsidian Setup]]\n- [ ] Try a new recipe from [[Recipe Collection]]\n\n## Notes\nLearning about wiki links today. The linking system is powerful.\n\n## Reflection\nProductivity was good. Need to explore tags more.\n`,
+    tags: ["#daily", "#journal"]
+  },
+  "Recipe Collection": {
+    folder: "root",
+    content: `# Recipe Collection\n\n## Favorites\n- Pasta Carbonara\n- Thai Green Curry ^curry-recipe\n- Sourdough Bread\n\n## To Try\n- Ramen from scratch\n- Homemade pizza dough\n\n## Tips\nAlways salt your pasta water generously. ^pasta-tip\n`,
+    tags: ["#recipes", "#cooking"]
+  },
+  "Meeting Notes": {
+    folder: "work",
+    content: `# Meeting Notes\n\n## 2026-03-24 Standup\nDiscussed progress on [[My Projects|current projects]].\n\nAction items:\n- Review [[Obsidian Setup#Plugins to Try|plugin list]]\n- Update [[Daily Note 2026-03-24]]\n\n## Key Decision\nWe'll use tags for categorization and links for relationships.\n`,
+    tags: ["#work", "#meetings"]
+  },
+  "Tag Reference": {
+    folder: "root",
+    content: `# Tag Reference\n\nHow I use tags in my vault:\n\n## Status Tags\n- #status/active â Currently working on\n- #status/archived â No longer active\n- #status/someday â Future ideas\n\n## Area Tags\n- #work â Professional stuff\n- #personal â Personal projects\n- #learning â Educational content\n\n## Type Tags\n- #type/note â Regular note\n- #type/moc â Map of Content\n- #type/daily â Daily note\n`,
+    tags: ["#reference", "#type/moc"]
+  },
+  "work/Setup": {
+    folder: "work",
+    content: `# Setup\n\nWork environment setup checklist.\n\n## Dev Tools\n- VS Code\n- Docker\n- Git\n\n## Accounts\n- GitHub\n- Jira\n- Slack\n`,
+    tags: ["#work", "#setup"]
+  },
+  "personal/Setup": {
+    folder: "personal",
+    content: `# Setup\n\nPersonal Mac setup notes.\n\n## Apps\n- Obsidian\n- Raycast\n- Arc Browser\n\n## Config\n- Dotfiles backed up\n- iCloud sync enabled\n`,
+    tags: ["#personal", "#setup"]
+  }
+};
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSON DEFINITIONS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const lessons = [
+  // 2.1 Internal Links
+  {
+    section: "2.1 Internal Links",
+    id: "wiki-links",
+    title: "Wiki-Style Links",
+    desc: 'The core of Obsidian. Type <code>[[Note Name]]</code> to link to another note. As you type <code>[[</code>, Obsidian shows a dropdown of matching notes. Links create a web of connections.',
+    task: 'Create links to at least 3 different notes in the vault. Use <code>[[Note Name]]</code> syntax. Check the Vault tab in the sidebar to see available notes.',
+    activeNote: "My Projects",
+    starter: `# My Projects\n\nThis is my main hub for tracking everything.\n\n## Active\n- [[Obsidian Setup]] - Learning the tool\n- [[Recipe Collection]] - Cooking adventures\n\n## Work\n- Add a link to Meeting Notes here\n\n## Daily\n- Add a link to today's daily note here\n`,
+    verify: (text) => {
+      const links = text.match(/\[\[([^\]|]+?)(\|[^\]]+?)?\]\]/g) || [];
+      const unique = new Set(links.map(l => l.match(/\[\[([^\]|]+)/)[1].trim()));
+      if (unique.size >= 3) return { pass: true, msg: `${unique.size} linked notes: ${[...unique].join(", ")}` };
+      return { pass: false, msg: `Need links to 3+ different notes. Found ${unique.size}. Use [[Note Name]] syntax.` };
+    }
+  },
+  {
+    section: "2.1 Internal Links",
+    id: "heading-links",
+    title: "Link to Headings",
+    desc: 'Link to a specific section: <code>[[Note Name#Heading]]</code>. Obsidian auto-completes headings after you type <code>#</code>. This jumps directly to that section when clicked.',
+    task: 'Create at least 2 links that target specific headings. Format: <code>[[Note#Heading]]</code>',
+    activeNote: "Daily Note 2026-03-24",
+    starter: `# Daily Note â 2026-03-24\n\n## Tasks\n- [x] Morning coffee\n- [ ] Check [[Obsidian Setup#Plugins to Try]]\n- [ ] Review [[Recipe Collection#Favorites]]\n- [ ] Look at meeting action items\n\n## Notes\nThe heading link syntax is powerful for jumping to exact sections.\n`,
+    verify: (text) => {
+      const headingLinks = text.match(/\[\[[^\]]+#[^\]]+\]\]/g) || [];
+      if (headingLinks.length >= 2) return { pass: true, msg: `${headingLinks.length} heading links found! These jump to exact sections.` };
+      return { pass: false, msg: `Need 2+ heading links. Use [[Note Name#Heading]]. Found ${headingLinks.length}.` };
+    }
+  },
+  {
+    section: "2.1 Internal Links",
+    id: "block-links",
+    title: "Link to Blocks",
+    desc: 'Link to a specific paragraph/block: <code>[[Note Name^block-id]]</code>. Add <code>^block-id</code> at the end of any paragraph to make it referenceable. The ID can be any alphanumeric text.',
+    task: 'Create a block reference <code>^some-id</code> on a paragraph, then link to a block in another note using <code>[[Note^id]]</code>.',
+    activeNote: "Meeting Notes",
+    starter: `# Meeting Notes\n\n## 2026-03-24 Standup\nDiscussed project progress. ^standup-summary\n\nAction items:\n- Review the [[Recipe Collection^curry-recipe]] for dinner plans\n- Remember: [[Recipe Collection^pasta-tip]]\n\n## Key Decision\nWe'll use block references for precise cross-linking. ^key-decision\n`,
+    verify: (text) => {
+      const blockDef = /\^[\w-]+\s*$/m.test(text);
+      const blockLink = /\[\[[^\]]+\^[\w-]+\]\]/.test(text);
+      if (blockDef && blockLink) return { pass: true, msg: "Block references working! ^ids make any paragraph linkable." };
+      const missing = [];
+      if (!blockDef) missing.push("^block-id on a paragraph");
+      if (!blockLink) missing.push("[[Note^block-id]] link");
+      return { pass: false, msg: `Need: ${missing.join(" and ")}` };
+    }
+  },
+  {
+    section: "2.1 Internal Links",
+    id: "alias-links",
+    title: "Alias Links",
+    desc: 'Display different text for a link: <code>[[Note Name|Display Text]]</code>. The link still goes to "Note Name" but shows "Display Text" in reading view. Great for natural-sounding sentences.',
+    task: 'Create at least 2 alias links where the display text differs from the note name.',
+    activeNote: "Daily Note 2026-03-24",
+    starter: `# Daily Note â 2026-03-24\n\n## Tasks\n- [ ] Update my [[My Projects|project dashboard]]\n- [ ] Try the [[Recipe Collection|cookbook]] for dinner\n- [ ] Write up [[Meeting Notes|today's meeting notes]]\n\n## Journal\nI spent time on my [[Obsidian Setup|vault configuration]] today.\nThe linking system makes sentences read naturally.\n`,
+    verify: (text) => {
+      const aliasLinks = text.match(/\[\[[^\]]+\|[^\]]+\]\]/g) || [];
+      if (aliasLinks.length >= 2) return { pass: true, msg: `${aliasLinks.length} alias links! Notice how they read naturally in the preview.` };
+      return { pass: false, msg: `Need 2+ alias links. Use [[Note Name|Display Text]]. Found ${aliasLinks.length}.` };
+    }
+  },
+  {
+    section: "2.1 Internal Links",
+    id: "unresolved-links",
+    title: "Unresolved Links",
+    desc: 'You can link to notes that <em>don\'t exist yet</em>. They appear dimmed in preview. Clicking an unresolved link in Obsidian creates the note automatically. This lets you plan your vault structure before writing.',
+    task: 'Create links to at least 2 notes that don\'t exist in the vault yet (any name not in the Vault tab).',
+    activeNote: "My Projects",
+    starter: `# My Projects\n\n## Active\n- [[Obsidian Setup]] - Learning the tool\n- [[Recipe Collection]] - Cooking\n\n## Planned (notes don't exist yet)\n- [[Fitness Tracker]] - Exercise logging\n- [[Book Notes]] - Reading summaries\n- [[Travel Plans]] - Trip planning\n\nUnresolved links appear dimmed. Click them in Obsidian to create the note!\n`,
+    verify: (text) => {
+      const allLinks = text.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+      const linkedNames = allLinks.map(l => l.match(/\[\[([^\]|]+)/)[1].trim());
+      const unresolved = linkedNames.filter(name => !vaultNotes[name]);
+      if (unresolved.length >= 2) return { pass: true, msg: `${unresolved.length} unresolved links: ${unresolved.join(", ")}. In Obsidian, clicking these creates the note!` };
+      return { pass: false, msg: `Need 2+ links to non-existent notes. Found ${unresolved.length}. Any [[Name]] not in the vault sidebar counts.` };
+    }
+  },
+  {
+    section: "2.1 Internal Links",
+    id: "backlinks",
+    title: "Backlinks",
+    desc: 'The <strong>Backlinks panel</strong> (right sidebar) shows every note that links TO the current note. This is Obsidian\'s superpower â you never have to manually maintain "related notes" lists. Check the Backlinks tab on the right!',
+    task: 'Edit this note and add links to at least 3 other vault notes. Then check the right panel to see how backlinks update.',
+    activeNote: "Obsidian Setup",
+    starter: `# Obsidian Setup\n\nNotes on getting my vault organized.\n\n## Plugins to Try\n- Dataview\n- Templater\n- Calendar\n\n## Key Shortcuts\n- Cmd+O â Quick switcher\n- Cmd+P â Command palette\n\n## Related Notes\n- [[My Projects]] â The hub that links here\n- [[Daily Note 2026-03-24]] â Today's tasks reference this\n- [[Meeting Notes]] â Action items reference plugins\n\nCheck the **Backlinks** tab on the right to see who links to this note!\n`,
+    verify: (text) => {
+      const links = text.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+      const unique = new Set(links.map(l => l.match(/\[\[([^\]|]+)/)[1].trim()));
+      if (unique.size >= 3) return { pass: true, msg: `${unique.size} outgoing links. Now check the Backlinks tab on the right to see incoming links!` };
+      return { pass: false, msg: `Add links to 3+ notes. Found ${unique.size}.` };
+    }
+  },
+
+  // 2.1 Disambiguation
+  {
+    section: "2.1 Internal Links",
+    id: "disambiguation",
+    title: "Duplicate Names & Paths",
+    desc: 'What happens when two notes have the <strong>same name</strong> in different folders? Obsidian resolves ambiguity with paths. Check the Vault tab â there\'s now <code>work/Setup</code> and <code>personal/Setup</code>. A bare <code>[[Setup]]</code> is ambiguous. Use the folder path to be explicit: <code>[[work/Setup]]</code> or <code>[[personal/Setup]]</code>.',
+    task: 'Link to BOTH Setup notes using their full paths. Also link to one using an alias to make it read naturally.',
+    activeNote: "My Projects",
+    starter: `# My Projects\n\nThis hub links to everything, including notes with the same name.\n\n## Setup Notes\nWe have two notes both called "Setup" in different folders:\n\n- [[work/Setup]] â Work environment config\n- [[personal/Setup]] â Personal Mac config\n\n## Using Aliases for Readability\n- Check my [[work/Setup|work environment setup]]\n- Update my [[personal/Setup|personal Mac config]]\n\n## How Obsidian Resolves This\n- \`[[Setup]]\` alone is ambiguous â links to first match\n- \`[[work/Setup]]\` is explicit â always correct\n- Settings > Files & Links controls default behavior\n`,
+    verify: (text) => {
+      const workSetup = /\[\[work\/Setup/.test(text);
+      const personalSetup = /\[\[personal\/Setup/.test(text);
+      const alias = /\[\[(work|personal)\/Setup\|[^\]]+\]\]/.test(text);
+      if (workSetup && personalSetup && alias) return { pass: true, msg: "Both path-disambiguated links + alias found! You'll never link to the wrong Setup." };
+      const missing = [];
+      if (!workSetup) missing.push("[[work/Setup]]");
+      if (!personalSetup) missing.push("[[personal/Setup]]");
+      if (!alias) missing.push("a path link with alias ([[folder/Note|display]])");
+      return { pass: false, msg: `Need: ${missing.join(", ")}` };
+    }
+  },
+
+  // 2.2 Embeds
+  {
+    section: "2.2 Embeds (Transclusion)",
+    id: "embed-note",
+    title: "Embed a Full Note",
+    desc: 'Prefix a link with <code>!</code> to embed its content: <code>![[Note Name]]</code>. The entire note appears inline â like a live preview. Changes to the source note automatically update everywhere it\'s embedded.',
+    task: 'Embed at least 2 different notes using <code>![[Note Name]]</code> syntax.',
+    activeNote: "My Projects",
+    starter: `# My Projects\n\nThis is my dashboard. Embedded notes appear inline below:\n\n## Setup Progress\n![[Obsidian Setup]]\n\n## Today\n![[Daily Note 2026-03-24]]\n\n## Recipes\nAdd an embed of Recipe Collection here.\n`,
+    verify: (text) => {
+      const embeds = text.match(/!\[\[([^\]#^|]+?)(?:[#^|][^\]]+?)?\]\]/g) || [];
+      if (embeds.length >= 2) return { pass: true, msg: `${embeds.length} embeds! In Obsidian, these show the full note content inline.` };
+      return { pass: false, msg: `Need 2+ embeds. Use ![[Note Name]]. Found ${embeds.length}.` };
+    }
+  },
+  {
+    section: "2.2 Embeds (Transclusion)",
+    id: "embed-heading",
+    title: "Embed a Section",
+    desc: 'Embed just one heading section: <code>![[Note Name#Heading]]</code>. Only content under that heading (until the next same-level heading) appears. Perfect for pulling in specific parts without the whole note.',
+    task: 'Embed at least 2 heading sections from different notes.',
+    activeNote: "Daily Note 2026-03-24",
+    starter: `# Daily Note â 2026-03-24\n\n## Quick Reference\nPulling in specific sections from other notes:\n\n### My Active Projects\n![[My Projects#Active]]\n\n### Shortcut Cheatsheet\n![[Obsidian Setup#Key Shortcuts]]\n\n### Favorite Recipes\nEmbed the Favorites section from Recipe Collection here.\n`,
+    verify: (text) => {
+      const sectionEmbeds = text.match(/!\[\[[^\]]+#[^\]^]+\]\]/g) || [];
+      if (sectionEmbeds.length >= 2) return { pass: true, msg: `${sectionEmbeds.length} section embeds! Only the content under that heading appears.` };
+      return { pass: false, msg: `Need 2+ section embeds. Use ![[Note#Heading]]. Found ${sectionEmbeds.length}.` };
+    }
+  },
+  {
+    section: "2.2 Embeds (Transclusion)",
+    id: "embed-block",
+    title: "Embed a Block",
+    desc: 'Embed a single paragraph: <code>![[Note Name^block-id]]</code>. Combine with block IDs (<code>^id</code>) from any note. This is surgical â pull in exactly one piece of content.',
+    task: 'Embed at least 1 block reference from another note.',
+    activeNote: "Meeting Notes",
+    starter: `# Meeting Notes\n\n## Quick Refs\nPasta wisdom from the recipe collection:\n![[Recipe Collection^pasta-tip]]\n\nThe curry recipe we discussed:\n![[Recipe Collection^curry-recipe]]\n\n## Meeting Content\nToday's standup covered project updates.\n`,
+    verify: (text) => {
+      const blockEmbeds = text.match(/!\[\[[^\]]+\^[\w-]+\]\]/g) || [];
+      if (blockEmbeds.length >= 1) return { pass: true, msg: `${blockEmbeds.length} block embed(s)! The most precise form of transclusion.` };
+      return { pass: false, msg: "Need at least 1 block embed. Use ![[Note^block-id]]." };
+    }
+  },
+
+  // 2.3 Tags
+  {
+    section: "2.3 Tags",
+    id: "basic-tags",
+    title: "Inline Tags",
+    desc: 'Tags start with <code>#</code> followed by text (no spaces). Add them anywhere in a note. They\'re searchable and show up in the Tags panel. Unlike links, tags categorize â they don\'t connect to a specific note.',
+    task: 'Add at least 4 different tags to this note. Check the Tags tab on the right panel.',
+    activeNote: "Daily Note 2026-03-24",
+    starter: `# Daily Note â 2026-03-24\n\n#daily #journal\n\n## Tasks\n- [x] Morning coffee #done\n- [ ] Work on [[Obsidian Setup]] #learning\n- [ ] Cook dinner #cooking\n\n## Notes\nLearning about tags today. They help categorize notes.\n\n## Mood\nFeeling productive! #productive\n`,
+    verify: (text) => {
+      const tags = text.match(/#[\w/-]+/g) || [];
+      const unique = new Set(tags);
+      if (unique.size >= 4) return { pass: true, msg: `${unique.size} unique tags! Check the Tags tab on the right.` };
+      return { pass: false, msg: `Need 4+ unique tags. Found ${unique.size}. Tags start with # (no spaces).` };
+    }
+  },
+  {
+    section: "2.3 Tags",
+    id: "nested-tags",
+    title: "Nested Tags",
+    desc: 'Use <code>/</code> for tag hierarchy: <code>#project/active</code>, <code>#project/archived</code>. Searching <code>#project</code> finds all subtags. This creates a taxonomy without folders.',
+    task: 'Create a tag hierarchy with at least 2 parent tags, each having at least 2 nested children.',
+    activeNote: "Tag Reference",
+    starter: `# Tag Reference\n\nHow I use tags in my vault:\n\n## Status Tags\n- #status/active â Currently working on\n- #status/archived â No longer active\n- #status/someday â Future ideas\n\n## Area Tags\n- #area/work â Professional stuff\n- #area/personal â Personal projects\n- #area/learning â Educational content\n\n## Type Tags\n- #type/note â Regular note\n- #type/moc â Map of Content\n- #type/daily â Daily note\n\nSearching #status finds all: active, archived, someday.\nSearching #area finds all: work, personal, learning.\n`,
+    verify: (text) => {
+      const nestedTags = text.match(/#[\w]+\/[\w]+/g) || [];
+      const parents = new Set(nestedTags.map(t => t.split("/")[0]));
+      const parentChildCount = {};
+      nestedTags.forEach(t => {
+        const p = t.split("/")[0];
+        if (!parentChildCount[p]) parentChildCount[p] = new Set();
+        parentChildCount[p].add(t);
+      });
+      const qualifiedParents = Object.entries(parentChildCount).filter(([_, children]) => children.size >= 2);
+      if (qualifiedParents.length >= 2) return { pass: true, msg: `${qualifiedParents.length} tag hierarchies with ${nestedTags.length} nested tags total!` };
+      return { pass: false, msg: `Need 2+ parent tags with 2+ children each. Use #parent/child. Found ${qualifiedParents.length} qualifying parents.` };
+    }
+  },
+
+  // 2.4 Graph View
+  {
+    section: "2.4 Graph View",
+    id: "graph-view",
+    title: "Graph View",
+    desc: 'The <strong>Graph View</strong> visualizes your vault as a network. Each note is a node, each link is an edge. Bigger nodes have more connections. This reveals clusters, orphans, and the shape of your thinking.',
+    task: 'This lesson shows the graph for the current vault. Edit the note below to add more links and watch the graph update. Add links to at least 4 different notes.',
+    activeNote: "My Projects",
+    showGraph: true,
+    starter: `# My Projects\n\nThis is my main hub connecting everything:\n\n## Notes\n- [[Obsidian Setup]] - Vault configuration\n- [[Recipe Collection]] - Cooking\n- [[Meeting Notes]] - Work meetings\n- [[Daily Note 2026-03-24]] - Today\n- [[Tag Reference]] - How I tag things\n\nWatch the graph update as you add or remove links!\n`,
+    verify: (text) => {
+      const links = text.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+      const unique = new Set(links.map(l => l.match(/\[\[([^\]|]+)/)[1].trim()));
+      if (unique.size >= 4) return { pass: true, msg: `${unique.size} connections from this hub! Notice how it's the biggest node in the graph.` };
+      return { pass: false, msg: `Need 4+ links. Found ${unique.size}. Add more [[links]] and watch the graph.` };
+    }
+  },
+  {
+    section: "2.4 Graph View",
+    id: "graph-patterns",
+    title: "Graph Patterns Explainer",
+    desc: 'Your graph reveals <strong>how your notes relate</strong>. Patterns emerge: <em>hubs</em> (highly connected notes), <em>clusters</em> (groups of related notes), <em>bridges</em> (notes connecting clusters), and <em>orphans</em> (isolated notes). Use the <strong>Scenario</strong> buttons below to see each pattern.',
+    task: 'Try each scenario with the buttons below the graph, then build your own connection pattern in the editor. Link to at least 2 notes.',
+    activeNote: "My Projects",
+    showGraph: true,
+    showScenarios: true,
+    starter: `# My Projects\n\nThis is the hub of the vault.\n\n## Connected Notes\n- [[Obsidian Setup]] - Vault configuration\n- [[Recipe Collection]] - Cooking\n- [[Meeting Notes]] - Work meetings\n- [[Daily Note 2026-03-24]] - Today\n- [[Tag Reference]] - How I tag things\n\n## What to notice in the graph above:\n\n### Hubs\nNotes with many connections become large glowing nodes.\n"My Projects" is a hub â it links to everything.\n\n### Clusters\nNotes that link to each other form tight groups.\nWork notes cluster together, daily notes cluster together.\n\n### Bridges\nA note that connects two otherwise separate groups.\n"Daily Note" bridges personal and work clusters.\n\n### Orphans\nNotes with zero connections float alone at the edges.\nThese are candidates for linking or archiving.\n`,
+    verify: (text) => {
+      const links = text.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+      const unique = new Set(links.map(l => l.match(/\[\[([^\]|]+)/)[1].trim()));
+      if (unique.size >= 2) return { pass: true, msg: "Graph patterns understood! Watch how your vault's graph evolves as you add notes and links." };
+      return { pass: false, msg: `Add at least 2 [[links]] to see connections in the graph. Found ${unique.size}.` };
+    }
+  }
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// STATE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let currentLesson = null;
+let completedLessons = new Set();
+let currentNote = null;
+try { const s = localStorage.getItem("obs-l2-progress"); if(s) completedLessons = new Set(JSON.parse(s)); } catch(e){}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SIDEBAR
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function switchSidebarTab(tab) {
+  document.querySelectorAll('.sidebar-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0 && tab==='lessons') || (i===1 && tab==='vault'));
+  });
+  document.getElementById('panelLessons').classList.toggle('active', tab==='lessons');
+  document.getElementById('panelVault').classList.toggle('active', tab==='vault');
+}
+
+function buildLessonList() {
+  let html = "", sec = "";
+  lessons.forEach((l,i) => {
+    if (l.section !== sec) { sec = l.section; html += `<div class="lesson-section-title">${sec}</div>`; }
+    const a = currentLesson===i?"active":"", c = completedLessons.has(l.id)?"completed":"";
+    html += `<div class="lesson-item ${a} ${c}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?"\u2713":""}</div><span>${l.title}</span></div>`;
+  });
+  document.getElementById('panelLessons').innerHTML = html;
+  updateProgress();
+}
+
+function buildVaultTree() {
+  const folders = { root: [], daily: [], work: [], personal: [] };
+  Object.keys(vaultNotes).forEach(name => {
+    folders[vaultNotes[name].folder].push(name);
+  });
+  let html = '';
+  const folderLabels = { root: "Vault Root", daily: "daily/", work: "work/", personal: "personal/" };
+  for (const [folder, notes] of Object.entries(folders)) {
+    if (notes.length === 0) continue;
+    html += `<div class="vault-folder">${folderLabels[folder]}</div>`;
+    notes.forEach(name => {
+      const active = currentNote === name ? "active" : "";
+      const displayName = name.includes('/') ? name.split('/').pop() : name;
+      html += `<div class="vault-file ${active}" onclick="openVaultNote('${name.replace(/'/g,"\\'")}')"><span class="file-icon">\uD83D\uDCC4</span><span>${displayName}</span></div>`;
+    });
+  }
+  document.getElementById('panelVault').innerHTML = html;
+}
+
+function openVaultNote(name) {
+  if (!vaultNotes[name]) return;
+  currentNote = name;
+  document.getElementById('currentFileName').textContent = name;
+  document.getElementById('editor').value = vaultNotes[name].content;
+  updatePreview();
+  updateRightPanel();
+  buildVaultTree();
+}
+
+function updateProgress() {
+  const t = lessons.length, d = completedLessons.size, p = Math.round(d/t*100);
+  document.getElementById('progressFill').style.width = p+"%";
+  document.getElementById('progressText').textContent = `${d} / ${t} completed`;
+  localStorage.setItem("obs-l2-progress", JSON.stringify([...completedLessons]));
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// RIGHT PANEL
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function switchRightTab(tab) {
+  document.querySelectorAll('.right-panel-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0&&tab==='backlinks')||(i===1&&tab==='outgoing')||(i===2&&tab==='tags'));
+  });
+  document.getElementById('rpBacklinks').classList.toggle('hidden', tab!=='backlinks');
+  document.getElementById('rpOutgoing').classList.toggle('hidden', tab!=='outgoing');
+  document.getElementById('rpTags').classList.toggle('hidden', tab!=='tags');
+}
+
+function updateRightPanel() {
+  const editorText = document.getElementById('editor').value;
+  // Backlinks: find all vault notes that link to current note
+  let blHtml = '<div class="section-label">Linked mentions</div>';
+  let blCount = 0;
+  if (currentNote) {
+    Object.entries(vaultNotes).forEach(([name, data]) => {
+      if (name === currentNote) return;
+      const re = new RegExp(`\\[\\[${currentNote.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(\\|[^\\]]+)?\\]\\]`);
+      if (re.test(data.content)) {
+        const line = data.content.split('\n').find(l => re.test(l)) || '';
+        blHtml += `<div class="backlink-item" onclick="openVaultNote('${name.replace(/'/g,"\\'")}')"><div class="backlink-title">${name}</div><div class="backlink-context">${line.trim().substring(0,60)}</div></div>`;
+        blCount++;
+      }
+    });
+    // Also check editor text for self-referencing (other notes referencing current via editor)
+  }
+  if (blCount === 0) blHtml += '<div style="font-size:12px;color:var(--text-muted);padding:8px">No backlinks yet. Other notes that link to this one will appear here.</div>';
+  document.getElementById('rpBacklinks').innerHTML = blHtml;
+
+  // Outgoing links from editor
+  let olHtml = '<div class="section-label">Outgoing links</div>';
+  const outLinks = editorText.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+  const uniqueOut = [...new Set(outLinks.map(l => l.match(/\[\[([^\]|]+)/)[1].trim()))];
+  uniqueOut.forEach(name => {
+    const exists = !!vaultNotes[name];
+    const icon = exists ? "\u2197" : "\u26AA";
+    olHtml += `<div class="outlink-item" onclick="${exists ? `openVaultNote('${name.replace(/'/g,"\\'")}')` : ''}"><span class="link-icon">${icon}</span><span style="${exists?'':'color:var(--text-muted);opacity:.6'}">${name}</span>${exists?'':'<span style="font-size:10px;color:var(--red);margin-left:auto">unresolved</span>'}</div>`;
+  });
+  if (uniqueOut.length === 0) olHtml += '<div style="font-size:12px;color:var(--text-muted);padding:8px">No outgoing links. Add [[links]] to see them here.</div>';
+  document.getElementById('rpOutgoing').innerHTML = olHtml;
+
+  // Tags from editor
+  let tagHtml = '<div class="section-label">Tags in note</div><div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px 0">';
+  const editorTags = editorText.match(/#[\w/-]+/g) || [];
+  const tagCounts = {};
+  editorTags.forEach(t => { tagCounts[t] = (tagCounts[t]||0)+1; });
+  Object.entries(tagCounts).forEach(([tag, count]) => {
+    tagHtml += `<div class="tag-item">${tag}<span class="tag-count">${count}</span></div>`;
+  });
+  if (editorTags.length === 0) tagHtml += '<div style="font-size:12px;color:var(--text-muted)">No tags. Add #tags to see them here.</div>';
+  tagHtml += '</div>';
+
+  // All vault tags
+  tagHtml += '<div class="section-label" style="margin-top:16px">All vault tags</div><div style="display:flex;flex-wrap:wrap;gap:4px;padding:4px 0">';
+  const allTags = {};
+  Object.values(vaultNotes).forEach(n => {
+    const t = n.content.match(/#[\w/-]+/g) || [];
+    t.forEach(tag => { allTags[tag] = (allTags[tag]||0)+1; });
+  });
+  // Also include current editor tags
+  editorTags.forEach(t => { allTags[t] = (allTags[t]||0); }); // don't double-count
+  Object.entries(allTags).sort((a,b)=>b[1]-a[1]).forEach(([tag, count]) => {
+    tagHtml += `<div class="tag-item">${tag}<span class="tag-count">${count}</span></div>`;
+  });
+  tagHtml += '</div>';
+  document.getElementById('rpTags').innerHTML = tagHtml;
+
+  // Status bar
+  const words = editorText.trim() ? editorText.trim().split(/\s+/).length : 0;
+  document.getElementById('wordCount').textContent = words + " words";
+  document.getElementById('linkCount').textContent = outLinks.length + " links";
+  document.getElementById('tagCount').textContent = editorTags.length + " tags";
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LOAD / VERIFY / RESET / NEXT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function loadLesson(idx) {
+  currentLesson = idx;
+  const lesson = lessons[idx];
+  currentNote = lesson.activeNote;
+
+  document.getElementById('lessonTitle').textContent = lesson.title;
+  document.getElementById('lessonDesc').innerHTML = lesson.desc;
+  document.getElementById('taskText').innerHTML = lesson.task;
+  document.getElementById('taskIcon').textContent = completedLessons.has(lesson.id) ? "\u2705" : "\u270D\uFE0F";
+  document.getElementById('currentFileName').textContent = lesson.activeNote;
+
+  document.getElementById('editor').value = lesson.starter;
+  document.getElementById('resultArea').innerHTML = "";
+  document.getElementById('btnVerify').style.display = "inline-block";
+  document.getElementById('btnReset').style.display = "inline-block";
+  document.getElementById('btnNext').style.display = completedLessons.has(lesson.id) ? "inline-block" : "none";
+
+  // Toggle graph/editor
+  const showGraph = lesson.showGraph || false;
+  const showScenarios = lesson.showScenarios || false;
+  document.getElementById('editorArea').style.display = showGraph ? 'none' : 'flex';
+  document.getElementById('graphArea').style.display = showGraph ? 'flex' : 'none';
+  document.getElementById('scenarioBar').style.display = showScenarios ? 'flex' : 'none';
+  document.getElementById('graphExplainer').style.display = showScenarios ? 'block' : 'none';
+  activeScenario = 'vault';
+  scenarioOverride = null;
+  if (showScenarios) updateExplainer('vault');
+  if (showGraph) {
+    // Show both graph and editor for graph lesson
+    document.getElementById('editorArea').style.display = 'flex';
+    document.getElementById('graphArea').style.display = 'block';
+    document.getElementById('graphArea').style.flex = 'none';
+    document.getElementById('graphArea').style.height = showScenarios ? '320px' : '280px';
+    document.getElementById('graphArea').style.borderBottom = '1px solid var(--border)';
+    // Restructure: put graph above editor
+    const content = document.querySelector('.content');
+    const edArea = document.getElementById('editorArea');
+    const grArea = document.getElementById('graphArea');
+    content.insertBefore(grArea, edArea);
+    setTimeout(() => initGraph(), 100);
+  } else {
+    document.getElementById('graphArea').style.height = '';
+    document.getElementById('graphArea').style.borderBottom = '';
+  }
+
+  updatePreview();
+  updateRightPanel();
+  buildLessonList();
+  buildVaultTree();
+  document.getElementById('editor').focus();
+}
+
+function verifyLesson() {
+  if (currentLesson === null) return;
+  const lesson = lessons[currentLesson];
+  const text = document.getElementById('editor').value;
+  const result = lesson.verify(text);
+  const area = document.getElementById('resultArea');
+  if (result.pass) {
+    area.innerHTML = `<span class="result-badge pass">\u2713 ${result.msg}</span>`;
+    completedLessons.add(lesson.id);
+    document.getElementById('taskIcon').textContent = "\u2705";
+    document.getElementById('btnNext').style.display = "inline-block";
+    showToast("Lesson completed!", "success");
+  } else {
+    area.innerHTML = `<span class="result-badge fail">\u2717 ${result.msg}</span>`;
+  }
+  buildLessonList();
+}
+
+function resetLesson() {
+  if (currentLesson === null) return;
+  document.getElementById('editor').value = lessons[currentLesson].starter;
+  document.getElementById('resultArea').innerHTML = "";
+  updatePreview();
+  updateRightPanel();
+  if (lessons[currentLesson].showGraph) updateGraph();
+}
+
+function nextLesson() {
+  if (currentLesson !== null && currentLesson < lessons.length - 1) loadLesson(currentLesson + 1);
+  else showToast("Level 2 complete! You've mastered linking & structure.", "success");
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// MARKDOWN RENDERING
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function renderMarkdown(text) {
+  // Obsidian comments
+  text = text.replace(/%%.+?%%/gs, '');
+  // Highlights
+  text = text.replace(/==(.+?)==/g, '<mark style="background:rgba(249,226,175,.25);color:#f9e2af;padding:1px 4px;border-radius:3px">$1</mark>');
+  // Callouts
+  text = text.replace(/^>\s*\[!(\w+)\]\s*(.*)\n((?:>.*\n?)*)/gm, (m, type, title, body) => {
+    const clean = body.replace(/^>\s?/gm,"").trim();
+    const t = title || type.charAt(0).toUpperCase()+type.slice(1);
+    const icons={note:"\uD83D\uDDD2\uFE0F",tip:"\uD83D\uDCA1",warning:"\u26A0\uFE0F",info:"\u2139\uFE0F",example:"\uD83D\uDCCB"};
+    return `<div class="callout callout-${type}"><div class="callout-title">${icons[type]||"\uD83D\uDDD2\uFE0F"} ${t}</div><div class="callout-content">${clean}</div></div>\n`;
+  });
+  // Block embeds ![[Note^id]]
+  text = text.replace(/!\[\[([^\]#|]+)\^([\w-]+)\]\]/g, (m, note, id) => {
+    const n = vaultNotes[note.trim()];
+    if (!n) return `<div class="embed-block"><div class="embed-title">\u2197 ${note}^${id}</div><div class="embed-content" style="color:var(--text-muted)">Note not found</div></div>`;
+    const lines = n.content.split('\n');
+    const line = lines.find(l => l.includes(`^${id}`));
+    const content = line ? line.replace(`^${id}`,'').trim() : `Block ^${id} not found`;
+    return `<div class="embed-block"><div class="embed-title">\u2197 ${note} > ^${id}</div><div class="embed-content">${content}</div></div>`;
+  });
+  // Section embeds ![[Note#Heading]]
+  text = text.replace(/!\[\[([^\]#|]+)#([^\]^]+)\]\]/g, (m, note, heading) => {
+    const n = vaultNotes[note.trim()];
+    if (!n) return `<div class="embed-block"><div class="embed-title">\u2197 ${note}#${heading}</div><div class="embed-content" style="color:var(--text-muted)">Note not found</div></div>`;
+    const lines = n.content.split('\n');
+    let capture = false, content = [], level = 0;
+    for (const line of lines) {
+      const hMatch = line.match(/^(#{1,6})\s+(.+)/);
+      if (hMatch && hMatch[2].trim() === heading.trim()) { capture = true; level = hMatch[1].length; continue; }
+      if (capture && hMatch && hMatch[1].length <= level) break;
+      if (capture) content.push(line);
+    }
+    return `<div class="embed-block"><div class="embed-title">\u2197 ${note} > ${heading}</div><div class="embed-content">${content.join('\n').trim() || 'Section empty'}</div></div>`;
+  });
+  // Full note embeds ![[Note]]
+  text = text.replace(/!\[\[([^\]#^|]+)\]\]/g, (m, note) => {
+    const n = vaultNotes[note.trim()];
+    if (!n) return `<div class="embed-block"><div class="embed-title">\u2197 ${note}</div><div class="embed-content" style="color:var(--text-muted)">Note not found in vault</div></div>`;
+    const preview = n.content.split('\n').slice(0,8).join('\n');
+    return `<div class="embed-block"><div class="embed-title">\u2197 ${note}</div><div class="embed-content">${preview}${n.content.split('\n').length>8?'\n...':''}</div></div>`;
+  });
+  // Block references ^id
+  text = text.replace(/\^([\w-]+)\s*$/gm, '<span class="block-ref">^$1</span>');
+
+  // Helper: resolve note name (handles path-based names like "work/Setup")
+  function resolveNote(ref) {
+    const r = ref.trim();
+    if (vaultNotes[r]) return { key: r, exists: true };
+    // Check if it matches a folder/name pattern
+    for (const [key, data] of Object.entries(vaultNotes)) {
+      if (key === r) return { key, exists: true };
+      // Match "folder/DisplayName" where key is "folder/DisplayName"
+      const parts = r.split('/');
+      if (parts.length === 2 && data.folder === parts[0]) {
+        // Check if the note title matches (key might be "folder/Name")
+        const keyParts = key.split('/');
+        if (keyParts.length === 2 && keyParts[0] === parts[0] && keyParts[1] === parts[1]) return { key, exists: true };
+      }
+    }
+    return { key: r, exists: false };
+  }
+  function noteOnclick(key) { return `onclick="openVaultNote('${key.replace(/'/g,"\\'")}')"` };
+  function displayName(ref) {
+    // Show just the filename part for path refs in display
+    const parts = ref.split('/');
+    return parts.length > 1 ? `<span style="color:var(--text-muted);font-size:0.85em">${parts[0]}/</span>${parts[parts.length-1]}` : ref;
+  }
+
+  // Wiki links with alias [[Note|Alias]]
+  text = text.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (m, note, alias) => {
+    const { key, exists } = resolveNote(note);
+    return `<span class="wiki-link ${exists?'':'unresolved'}" title="${note}" ${noteOnclick(key)}>${alias}</span>`;
+  });
+  // Wiki links [[Note#Heading]]
+  text = text.replace(/\[\[([^\]|#]+)#([^\]]+)\]\]/g, (m, note, heading) => {
+    const { key, exists } = resolveNote(note);
+    return `<span class="wiki-link ${exists?'':'unresolved'}" title="${note}#${heading}" ${noteOnclick(key)}>${displayName(note)} > ${heading}</span>`;
+  });
+  // Wiki links [[Note^block]]
+  text = text.replace(/\[\[([^\]|#]+)\^([\w-]+)\]\]/g, (m, note, block) => {
+    const { key, exists } = resolveNote(note);
+    return `<span class="wiki-link ${exists?'':'unresolved'}" title="${note}^${block}">${displayName(note)} > ^${block}</span>`;
+  });
+  // Wiki links [[Note]]
+  text = text.replace(/\[\[([^\]|#^]+)\]\]/g, (m, note) => {
+    const { key, exists } = resolveNote(note);
+    return `<span class="wiki-link ${exists?'':'unresolved'}" title="${note}" ${noteOnclick(key)}>${displayName(note)}</span>`;
+  });
+  // Tags
+  text = text.replace(/#([\w/-]+)/g, '<span class="tag-render">#$1</span>');
+
+  marked.setOptions({ breaks: true, gfm: true });
+  return marked.parse(text);
+}
+
+function updatePreview() {
+  document.getElementById('preview').innerHTML = renderMarkdown(document.getElementById('editor').value);
+  updateRightPanel();
+  if (lessons[currentLesson]?.showGraph) updateGraph();
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// GRAPH VIEW (force-directed)
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let graphNodes = [], graphEdges = [], graphAnim = null;
+
+function initGraph() {
+  const canvas = document.getElementById('graphCanvas');
+  const container = document.getElementById('graphContainer');
+  canvas.width = container.clientWidth;
+  canvas.height = container.clientHeight;
+  updateGraph();
+  if (!graphAnim) animateGraph();
+}
+
+function updateGraph() {
+  const canvas = document.getElementById('graphCanvas');
+  if (!canvas.width) return;
+
+  // If a scenario override is active, don't rebuild from vault
+  if (scenarioOverride) return;
+
+  // Build nodes from vault + current editor links
+  const nodeSet = new Set(Object.keys(vaultNotes));
+  const edgeList = [];
+
+  // Links from all vault notes
+  Object.entries(vaultNotes).forEach(([name, data]) => {
+    const src = name === currentNote ? document.getElementById('editor').value : data.content;
+    const links = src.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+    links.forEach(l => {
+      const target = l.match(/\[\[([^\]|#^]+)/)[1].trim();
+      nodeSet.add(target);
+      edgeList.push({ from: name, to: target });
+    });
+  });
+
+  // Position nodes
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const nodeArr = [...nodeSet];
+  const existing = {};
+  graphNodes.forEach(n => { existing[n.name] = n; });
+
+  graphNodes = nodeArr.map((name, i) => {
+    if (existing[name]) return { ...existing[name], name };
+    const angle = (i / nodeArr.length) * Math.PI * 2;
+    const r = Math.min(cx, cy) * 0.55;
+    return { name, x: cx + Math.cos(angle) * r + (Math.random()-0.5)*30, y: cy + Math.sin(angle) * r + (Math.random()-0.5)*30, vx: 0, vy: 0 };
+  });
+  graphEdges = edgeList;
+
+  // Legend
+  document.getElementById('graphLegend').innerHTML = `
+    <div><span class="legend-dot" style="background:var(--accent)"></span> Current note</div>
+    <div><span class="legend-dot" style="background:var(--green)"></span> Vault note</div>
+    <div><span class="legend-dot" style="background:var(--text-muted)"></span> Unresolved</div>
+    <div style="margin-top:4px;font-size:9px">Node size = connection count</div>
+  `;
+}
+
+function animateGraph() {
+  const canvas = document.getElementById('graphCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    if (graphNodes.length === 0) { graphAnim = requestAnimationFrame(tick); return; }
+
+    const nodeMap = {};
+    graphNodes.forEach(n => { nodeMap[n.name] = n; });
+
+    // Connection counts
+    const connCount = {};
+    graphEdges.forEach(e => {
+      connCount[e.from] = (connCount[e.from]||0)+1;
+      connCount[e.to] = (connCount[e.to]||0)+1;
+    });
+
+    // Simple force simulation
+    const k = 0.005, repulse = 3000, damp = 0.85, cx = W/2, cy = H/2;
+    // Center gravity
+    graphNodes.forEach(n => { n.vx += (cx - n.x) * 0.002; n.vy += (cy - n.y) * 0.002; });
+    // Node repulsion
+    for (let i = 0; i < graphNodes.length; i++) {
+      for (let j = i+1; j < graphNodes.length; j++) {
+        const a = graphNodes[i], b = graphNodes[j];
+        let dx = a.x-b.x, dy = a.y-b.y, dist = Math.sqrt(dx*dx+dy*dy)||1;
+        const force = repulse / (dist * dist);
+        a.vx += dx/dist*force; a.vy += dy/dist*force;
+        b.vx -= dx/dist*force; b.vy -= dy/dist*force;
+      }
+    }
+    // Edge attraction
+    graphEdges.forEach(e => {
+      const a = nodeMap[e.from], b = nodeMap[e.to];
+      if (!a || !b) return;
+      let dx = b.x-a.x, dy = b.y-a.y, dist = Math.sqrt(dx*dx+dy*dy)||1;
+      const force = (dist - 80) * k;
+      a.vx += dx/dist*force; a.vy += dy/dist*force;
+      b.vx -= dx/dist*force; b.vy -= dy/dist*force;
+    });
+    // Apply velocity
+    graphNodes.forEach(n => {
+      n.vx *= damp; n.vy *= damp;
+      n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(40, Math.min(W-40, n.x));
+      n.y = Math.max(40, Math.min(H-40, n.y));
+    });
+
+    // Get scenario colors if active
+    const sd = activeScenario !== 'vault' ? scenarioData[activeScenario] : null;
+    const sColors = sd ? (sd.clusterColors || sd.colors || {}) : {};
+    const sHighlight = sd ? sd.highlight : null;
+    const sOrphans = sd ? (sd.orphanNodes || []) : [];
+
+    // Draw edges
+    ctx.lineWidth = 1.2;
+    graphEdges.forEach(e => {
+      const a = nodeMap[e.from], b = nodeMap[e.to];
+      if (!a || !b) return;
+      // Color edges by source node color in scenarios
+      if (sd && sColors[e.from]) {
+        ctx.strokeStyle = sColors[e.from] + '40'; // 25% alpha
+      } else {
+        ctx.strokeStyle = 'rgba(180,190,254,0.15)';
+      }
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    });
+
+    // Draw nodes
+    graphNodes.forEach(n => {
+      const conns = connCount[n.name] || 0;
+      const r = Math.max(4, Math.min(14, 4 + conns * 1.5));
+      const isVault = !!vaultNotes[n.name];
+      const isCurrent = n.name === currentNote;
+      const isHighlight = n.name === sHighlight;
+      const isOrphan = sOrphans.includes(n.name);
+      const scenarioColor = sColors[n.name];
+
+      // Determine node color
+      let nodeColor, labelColor, nodeRadius = r;
+      if (sd) {
+        // Scenario mode
+        nodeColor = scenarioColor || '#6c7086';
+        labelColor = scenarioColor ? '#cdd6f4' : '#585b70';
+        if (isHighlight) nodeRadius = Math.max(r, 10);
+        if (isOrphan) nodeRadius = 5;
+      } else {
+        // Vault mode
+        nodeColor = isCurrent ? '#b4befe' : isVault ? '#a6e3a1' : '#6c7086';
+        labelColor = isCurrent ? '#cdd6f4' : isVault ? '#a6adc8' : '#585b70';
+      }
+
+      // Glow for highlighted / high-connection nodes
+      if (isHighlight || isCurrent || conns > 3) {
+        const grad = ctx.createRadialGradient(n.x,n.y,nodeRadius,n.x,n.y,nodeRadius*3);
+        grad.addColorStop(0, nodeColor + '55');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(n.x,n.y,nodeRadius*3,0,Math.PI*2); ctx.fill();
+      }
+
+      // Orphan pulse effect
+      if (isOrphan) {
+        const pulse = 0.3 + 0.2 * Math.sin(Date.now()/500 + n.x);
+        ctx.strokeStyle = `rgba(243,139,168,${pulse})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(n.x,n.y,nodeRadius+4,0,Math.PI*2); ctx.stroke();
+        ctx.lineWidth = 1.2;
+      }
+
+      ctx.fillStyle = nodeColor;
+      ctx.beginPath(); ctx.arc(n.x,n.y,nodeRadius,0,Math.PI*2); ctx.fill();
+
+      // Label
+      const isBold = isCurrent || isHighlight;
+      ctx.fillStyle = labelColor;
+      ctx.font = `${isBold?'600':'400'} ${isBold?11:10}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(n.name, n.x, n.y + nodeRadius + 14);
+    });
+
+    graphAnim = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// GRAPH SCENARIOS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let activeScenario = 'vault';
+let scenarioOverride = null; // when set, graph uses this data instead of vault
+
+const scenarioData = {
+  hub: {
+    nodes: ["Hub Note", "Idea A", "Idea B", "Idea C", "Idea D", "Idea E", "Idea F"],
+    edges: [
+      {from:"Hub Note",to:"Idea A"},{from:"Hub Note",to:"Idea B"},{from:"Hub Note",to:"Idea C"},
+      {from:"Hub Note",to:"Idea D"},{from:"Hub Note",to:"Idea E"},{from:"Hub Note",to:"Idea F"}
+    ],
+    highlight: "Hub Note",
+    colors: { "Hub Note": "#b4befe" }
+  },
+  clusters: {
+    nodes: ["Work MOC","Meeting 1","Meeting 2","Standup","Personal MOC","Recipe","Workout","Hobby","Journal"],
+    edges: [
+      {from:"Work MOC",to:"Meeting 1"},{from:"Work MOC",to:"Meeting 2"},{from:"Work MOC",to:"Standup"},
+      {from:"Meeting 1",to:"Meeting 2"},{from:"Meeting 1",to:"Standup"},
+      {from:"Personal MOC",to:"Recipe"},{from:"Personal MOC",to:"Workout"},{from:"Personal MOC",to:"Hobby"},
+      {from:"Recipe",to:"Hobby"},{from:"Workout",to:"Journal"},{from:"Personal MOC",to:"Journal"}
+    ],
+    clusterColors: {
+      "Work MOC":"#89b4fa","Meeting 1":"#89b4fa","Meeting 2":"#89b4fa","Standup":"#89b4fa",
+      "Personal MOC":"#a6e3a1","Recipe":"#a6e3a1","Workout":"#a6e3a1","Hobby":"#a6e3a1","Journal":"#a6e3a1"
+    }
+  },
+  bridge: {
+    nodes: ["Work MOC","Sprint Plan","Tech Debt","Personal MOC","Side Project","Ideas","Bridge Note"],
+    edges: [
+      {from:"Work MOC",to:"Sprint Plan"},{from:"Work MOC",to:"Tech Debt"},{from:"Sprint Plan",to:"Tech Debt"},
+      {from:"Personal MOC",to:"Side Project"},{from:"Personal MOC",to:"Ideas"},{from:"Side Project",to:"Ideas"},
+      {from:"Bridge Note",to:"Work MOC"},{from:"Bridge Note",to:"Personal MOC"},{from:"Bridge Note",to:"Tech Debt"},{from:"Bridge Note",to:"Side Project"}
+    ],
+    highlight: "Bridge Note",
+    clusterColors: {
+      "Work MOC":"#89b4fa","Sprint Plan":"#89b4fa","Tech Debt":"#89b4fa",
+      "Personal MOC":"#a6e3a1","Side Project":"#a6e3a1","Ideas":"#a6e3a1",
+      "Bridge Note":"#f9e2af"
+    }
+  },
+  orphans: {
+    nodes: ["Hub Note","Note A","Note B","Orphan 1","Orphan 2","Orphan 3","Connected C"],
+    edges: [
+      {from:"Hub Note",to:"Note A"},{from:"Hub Note",to:"Note B"},{from:"Note A",to:"Connected C"},{from:"Note B",to:"Connected C"}
+    ],
+    orphanNodes: ["Orphan 1","Orphan 2","Orphan 3"],
+    clusterColors: {
+      "Hub Note":"#a6e3a1","Note A":"#a6e3a1","Note B":"#a6e3a1","Connected C":"#a6e3a1",
+      "Orphan 1":"#f38ba8","Orphan 2":"#f38ba8","Orphan 3":"#f38ba8"
+    }
+  }
+};
+
+const scenarioExplainers = {
+  vault: {
+    name: "Your Vault",
+    icon: "\uD83C\uDF10",
+    color: "var(--accent)",
+    desc: "The live graph of your simulated vault. Links from all notes are shown. Edit the note below and watch connections change in real time.",
+    insight: "\"My Projects\" acts as a natural hub because it links to almost every other note."
+  },
+  hub: {
+    name: "Hub & Spokes",
+    icon: "\u2B50",
+    color: "var(--yellow)",
+    desc: "One central note links to many others, but the spokes don't link to each other. Common for MOCs (Maps of Content) and index notes.",
+    insight: "Hubs are great entry points but fragile \u2014 if you only navigate through the hub, you miss lateral connections between ideas."
+  },
+  clusters: {
+    name: "Clusters",
+    icon: "\uD83E\uDDE9",
+    color: "var(--teal)",
+    desc: "Notes group into tight clusters based on topic. The blue cluster is work notes, the green cluster is personal. Notes within each group are heavily interconnected.",
+    insight: "Clusters form naturally when you link related notes. They reveal the topics you think about most. Two separate clusters may need a bridge note."
+  },
+  bridge: {
+    name: "Bridge Note",
+    icon: "\uD83C\uDF09",
+    color: "var(--yellow)",
+    desc: "The yellow \"Bridge Note\" connects the blue work cluster and the green personal cluster. Without it, these groups would be isolated from each other.",
+    insight: "Bridge notes are where unexpected insights happen \u2014 they connect ideas from different domains. Daily notes often become natural bridges."
+  },
+  orphans: {
+    name: "Orphans",
+    icon: "\uD83D\uDC7B",
+    color: "var(--red)",
+    desc: "The red nodes (Orphan 1-3) have zero connections. They float at the edges of the graph. The green nodes form a healthy connected group.",
+    insight: "Orphans aren't bad \u2014 new notes start as orphans. But old orphans are a sign you captured something and never connected it. Review orphans periodically."
+  }
+};
+
+function loadScenario(name) {
+  activeScenario = name;
+  // Update button states
+  document.querySelectorAll('.scenario-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim().toLowerCase().replace(/[& ]/g,'').includes(name.replace('vault','yourvault')));
+  });
+  // Simpler: just re-mark active by matching
+  const btns = document.querySelectorAll('.scenario-btn');
+  const labels = ['vault','hub','clusters','bridge','orphans'];
+  labels.forEach((l,i) => { if(btns[i]) btns[i].classList.toggle('active', l===name); });
+
+  if (name === 'vault') {
+    scenarioOverride = null;
+    graphNodes = []; // reset positions
+    updateGraph();
+  } else {
+    const data = scenarioData[name];
+    const canvas = document.getElementById('graphCanvas');
+    const cx = canvas.width/2, cy = canvas.height/2;
+    scenarioOverride = { nodes: [], edges: data.edges };
+    const n = data.nodes.length;
+    scenarioOverride.nodes = data.nodes.map((name, i) => {
+      const angle = (i/n)*Math.PI*2 - Math.PI/2;
+      const r = Math.min(cx,cy)*0.4;
+      return { name, x: cx + Math.cos(angle)*r + (Math.random()-.5)*40, y: cy + Math.sin(angle)*r + (Math.random()-.5)*40, vx:0, vy:0 };
+    });
+    graphNodes = scenarioOverride.nodes;
+    graphEdges = scenarioOverride.edges;
+  }
+  updateExplainer(name);
+}
+
+function updateExplainer(name) {
+  const info = scenarioExplainers[name];
+  if (!info) return;
+  document.getElementById('graphExplainer').innerHTML = `
+    <div class="pattern-name" style="color:${info.color}">${info.icon} ${info.name}</div>
+    <div class="pattern-desc">${info.desc}</div>
+    <div class="pattern-insight">${info.insight}</div>
+  `;
+}
+
+// Patch animateGraph to support scenario colors
+const origAnimateGraph = animateGraph;
+
+// We need to override the draw logic to support scenario colors.
+// Let's replace animateGraph entirely with scenario awareness.
+// (Already handled below in the rewritten animateGraph)
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// TOAST
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// KEYBOARD
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+document.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && document.activeElement.id === 'editor') {
+    e.preventDefault();
+    const ed = document.getElementById('editor'), s = ed.selectionStart, en = ed.selectionEnd;
+    ed.value = ed.value.substring(0,s)+"  "+ed.value.substring(en);
+    ed.selectionStart = ed.selectionEnd = s+2;
+    updatePreview();
+  }
+  // Cmd+B bold
+  if (e.metaKey && e.key === 'b') { e.preventDefault(); wrapSel('**'); }
+  // Cmd+I italic
+  if (e.metaKey && e.key === 'i') { e.preventDefault(); wrapSel('*'); }
+  // Cmd+K â insert link template
+  if (e.metaKey && e.key === 'k') {
+    e.preventDefault();
+    const ed = document.getElementById('editor'), s = ed.selectionStart, en = ed.selectionEnd;
+    const sel = ed.value.substring(s, en);
+    const insert = sel ? `[[${sel}]]` : '[[]]';
+    ed.value = ed.value.substring(0,s) + insert + ed.value.substring(en);
+    ed.selectionStart = ed.selectionEnd = s + 2 + (sel ? sel.length : 0);
+    ed.focus();
+    updatePreview();
+    showToast("\u2318K \u2014 Insert wiki link", "info");
+  }
+});
+
+function wrapSel(w) {
+  const ed = document.getElementById('editor'), s = ed.selectionStart, en = ed.selectionEnd, sel = ed.value.substring(s,en);
+  if (sel) { ed.value = ed.value.substring(0,s)+w+sel+w+ed.value.substring(en); ed.selectionStart=s+w.length; ed.selectionEnd=en+w.length; }
+  else { ed.value = ed.value.substring(0,s)+w+"text"+w+ed.value.substring(en); ed.selectionStart=s+w.length; ed.selectionEnd=s+w.length+4; }
+  updatePreview();
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// INIT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+document.getElementById('editor').addEventListener('input', updatePreview);
+buildLessonList();
+buildVaultTree();
+loadLesson(0);
+
+window.addEventListener('resize', () => {
+  if (lessons[currentLesson]?.showGraph) initGraph();
+});
+</script>
+</body>
+</html>

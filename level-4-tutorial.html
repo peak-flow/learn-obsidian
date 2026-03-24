@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 4 â Core Plugins</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;
+    --bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;
+    --text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;
+    --yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;
+    --pink:#f5c2e7;--border:#313244;--sidebar-width:280px;
+  }
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--peach)}
+  .main{display:flex;flex:1;overflow:hidden}
+
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--peach);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease;width:0%}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+  .sidebar-list{flex:1;overflow-y:auto;padding:8px}
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--peach)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+  .plugin-icon{font-size:16px;flex-shrink:0;width:22px;text-align:center}
+
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .kbd{display:inline-block;background:var(--bg-active);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--yellow)}
+  .plugin-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600;margin-left:8px}
+  .plugin-badge.core{background:rgba(166,227,161,.15);color:var(--green)}
+  .plugin-badge.essential{background:rgba(249,226,175,.15);color:var(--yellow)}
+
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .instructions-bar .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .instructions-bar .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--peach);color:var(--bg-tertiary)}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Split: demo + editor */
+  .content-body{flex:1;display:flex;overflow:hidden}
+  .demo-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+  .demo-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .demo-area{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg-primary)}
+  .editor-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+
+  /* Plugin Toggle */
+  .plugin-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;transition:all .15s}
+  .plugin-toggle:hover{border-color:var(--accent-dim)}
+  .plugin-toggle .pt-left{display:flex;align-items:center;gap:10px}
+  .plugin-toggle .pt-icon{font-size:18px;width:28px;text-align:center}
+  .plugin-toggle .pt-name{font-size:13px;font-weight:600;color:var(--text-primary)}
+  .plugin-toggle .pt-desc{font-size:11px;color:var(--text-muted);margin-top:1px}
+  .toggle-switch{width:40px;height:22px;border-radius:11px;background:var(--bg-active);position:relative;cursor:pointer;transition:background .2s}
+  .toggle-switch.on{background:var(--green)}
+  .toggle-switch .toggle-knob{width:18px;height:18px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s}
+  .toggle-switch.on .toggle-knob{left:20px}
+
+  /* Quick Switcher / Command Palette Modal */
+  .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:flex-start;justify-content:center;padding-top:15vh;backdrop-filter:blur(4px)}
+  .modal-overlay.show{display:flex}
+  .modal-box{width:560px;max-height:400px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:modalIn .15s ease}
+  @keyframes modalIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+  .modal-input{width:100%;padding:14px 18px;background:var(--bg-primary);border:none;border-bottom:1px solid var(--border);color:var(--text-primary);font-size:15px;font-family:'Inter',sans-serif;outline:none}
+  .modal-input::placeholder{color:var(--text-muted)}
+  .modal-results{max-height:330px;overflow-y:auto}
+  .modal-result{padding:10px 18px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .1s}
+  .modal-result:hover,.modal-result.selected{background:var(--bg-active)}
+  .modal-result .mr-icon{font-size:16px;width:24px;text-align:center;color:var(--text-muted)}
+  .modal-result .mr-title{font-size:14px;color:var(--text-primary);flex:1}
+  .modal-result .mr-path{font-size:11px;color:var(--text-muted)}
+  .modal-result .mr-hotkey{font-size:11px;color:var(--yellow);background:var(--bg-surface);padding:2px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace}
+  .modal-result mark{background:rgba(249,226,175,.3);color:var(--yellow);border-radius:2px;padding:0 1px}
+
+  /* Search panel */
+  .search-panel{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;margin-bottom:16px}
+  .search-input-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
+  .search-input{flex:1;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text-primary);font-size:13px;font-family:'Inter',sans-serif;outline:none}
+  .search-input:focus{border-color:var(--accent)}
+  .search-btn{padding:8px 16px;background:var(--accent);color:var(--bg-tertiary);border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
+  .search-filters{display:flex;gap:6px;padding:8px 14px;flex-wrap:wrap}
+  .search-chip{padding:3px 10px;border-radius:12px;font-size:11px;background:var(--bg-active);color:var(--text-secondary);cursor:pointer;transition:all .15s;border:1px solid transparent}
+  .search-chip:hover{border-color:var(--accent-dim)}.search-chip.active{background:rgba(180,190,254,.15);color:var(--accent);border-color:var(--accent)}
+  .search-results{max-height:300px;overflow-y:auto}
+  .search-result{padding:10px 14px;border-bottom:1px solid rgba(49,50,68,.5);cursor:pointer;transition:background .1s}
+  .search-result:hover{background:var(--bg-hover)}
+  .search-result .sr-title{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:3px}
+  .search-result .sr-context{font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+  .search-result .sr-context mark{background:rgba(249,226,175,.3);color:var(--yellow)}
+  .search-count{padding:8px 14px;font-size:11px;color:var(--text-muted);border-top:1px solid var(--border)}
+
+  /* Bookmarks */
+  .bookmark-item{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+  .bookmark-item:hover{border-color:var(--accent-dim);background:var(--bg-hover)}
+  .bookmark-item .bm-icon{font-size:14px}
+  .bookmark-item .bm-name{font-size:13px;color:var(--text-primary);flex:1}
+  .bookmark-item .bm-remove{font-size:12px;color:var(--text-muted);cursor:pointer;opacity:0;transition:opacity .15s}
+  .bookmark-item:hover .bm-remove{opacity:1}
+  .bookmark-add{display:flex;gap:6px;margin-top:8px}
+  .bookmark-add input{flex:1;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text-primary);font-size:12px;outline:none}
+  .bookmark-add button{padding:6px 12px;background:var(--accent);color:var(--bg-tertiary);border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer}
+
+  /* Canvas */
+  .canvas-area{position:relative;width:100%;height:100%;background:var(--bg-tertiary);overflow:hidden;border-radius:8px;cursor:grab}
+  .canvas-area.dragging{cursor:grabbing}
+  .canvas-node{position:absolute;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--text-primary);cursor:move;min-width:120px;transition:border-color .15s,box-shadow .15s;user-select:none}
+  .canvas-node:hover{border-color:var(--accent)}
+  .canvas-node.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(180,190,254,.3)}
+  .canvas-node .cn-title{font-weight:600;font-size:13px;margin-bottom:4px;color:var(--accent)}
+  .canvas-node .cn-body{font-size:11px;color:var(--text-secondary);line-height:1.4}
+  .canvas-edge{position:absolute;pointer-events:none}
+  .canvas-toolbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(17,17,27,.9);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}
+  .canvas-toolbar button{padding:4px 10px;background:var(--bg-active);border:1px solid var(--border);border-radius:4px;color:var(--text-secondary);font-size:11px;cursor:pointer;transition:all .15s}
+  .canvas-toolbar button:hover{background:var(--bg-hover);color:var(--text-primary)}
+
+  /* Slides */
+  .slides-container{width:100%;height:100%;display:flex;flex-direction:column;background:var(--bg-tertiary);border-radius:8px;overflow:hidden}
+  .slides-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
+  .slide{background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;width:100%;max-width:640px;min-height:300px;padding:40px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+  .slide h1{font-size:28px;margin-bottom:16px;color:var(--text-primary)}.slide h2{font-size:22px;margin-bottom:12px;color:var(--accent)}
+  .slide p{font-size:16px;line-height:1.7;color:var(--text-secondary);margin-bottom:8px}
+  .slide ul{padding-left:24px;margin-bottom:8px}.slide li{font-size:15px;color:var(--text-secondary);margin:6px 0}
+  .slide code{background:var(--bg-surface);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--peach)}
+  .slides-controls{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px;background:var(--bg-secondary);border-top:1px solid var(--border)}
+  .slides-controls button{padding:6px 16px;background:var(--bg-active);border:1px solid var(--border);border-radius:6px;color:var(--text-secondary);font-size:12px;cursor:pointer;transition:all .15s}
+  .slides-controls button:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .slides-controls .slide-counter{font-size:12px;color:var(--text-muted);min-width:60px;text-align:center}
+
+  /* Note Composer */
+  .composer-split{display:flex;gap:12px;height:100%}
+  .composer-note{flex:1;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+  .composer-note .cn-header{padding:8px 12px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:6px}
+  .composer-note textarea{flex:1;background:transparent;border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;padding:12px;resize:none;outline:none}
+  .composer-actions{display:flex;gap:8px;padding:12px 0;justify-content:center}
+  .composer-actions button{padding:8px 16px;border-radius:6px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px}
+  .composer-actions button:hover{background:var(--bg-active);color:var(--text-primary);border-color:var(--accent-dim)}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:600;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  .toast.info{background:rgba(137,180,250,.15);color:var(--blue);border:1px solid rgba(137,180,250,.3)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div>
+  <a href="index.html" class="back-btn">← All Levels</a>
+  <div class="titlebar-text"><span>Obsidian</span> &mdash; Level 4: Core Plugins &mdash; Interactive Tutorial</div>
+  <div style="width:52px"></div>
+</div>
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-header"><h2>Plugins</h2><span class="level-badge">Level 4 &mdash; Core Plugins</span></div>
+    <div class="sidebar-progress"><div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0 / 12 completed</div></div>
+    <div class="sidebar-list" id="lessonList"></div>
+  </div>
+  <div class="content">
+    <div class="lesson-header"><h1 id="lessonTitle">Welcome</h1><p id="lessonDesc">Select a plugin lesson.</p></div>
+    <div class="instructions-bar">
+      <span id="taskIcon">&#9997;&#65039;</span>
+      <span class="task-text" id="taskText">Pick a plugin lesson.</span>
+      <span id="resultArea"></span>
+      <button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button>
+      <button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button>
+      <button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button>
+    </div>
+    <div class="content-body">
+      <div class="demo-pane">
+        <div class="pane-tab"><span class="icon" style="color:var(--peach)">&#9881;</span> <span id="demoLabel">Plugin Demo</span></div>
+        <div class="demo-area" id="demoArea"></div>
+      </div>
+      <div class="editor-pane">
+        <div class="pane-tab"><span class="icon" style="color:var(--blue)">&#9998;</span> Notes &mdash; <span id="currentFileName" style="color:var(--peach)">untitled</span></div>
+        <textarea class="editor-textarea" id="editor" placeholder="Notes about this plugin..." spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="statusbar">
+  <div id="wordCount">0 words</div>
+  <div style="flex:1"></div>
+  <div id="pluginStatus">12 core plugins</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Quick Switcher Modal -->
+<div class="modal-overlay" id="switcherModal">
+  <div class="modal-box">
+    <input class="modal-input" id="switcherInput" placeholder="Quick Switcher: Type to find a note..." oninput="filterSwitcher()">
+    <div class="modal-results" id="switcherResults"></div>
+  </div>
+</div>
+<!-- Command Palette Modal -->
+<div class="modal-overlay" id="paletteModal">
+  <div class="modal-box">
+    <input class="modal-input" id="paletteInput" placeholder="Command Palette: Type a command..." oninput="filterPalette()">
+    <div class="modal-results" id="paletteResults"></div>
+  </div>
+</div>
+
+<script>
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// VAULT NOTES (for search/switcher demos)
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const vaultNotes = {
+  "Home": { folder: "root", content: "# Home\n\nWelcome to my vault.\n\n## Maps of Content\n- [[Projects MOC]]\n- [[Learning MOC]]\n- [[Work MOC]]" },
+  "Projects MOC": { folder: "root", content: "# Projects MOC\n\n## Active\n- [[Obsidian Vault Setup]] #status/active\n- [[Recipe App]] #status/active\n\n## Someday\n- [[AI Agent System]] #status/someday" },
+  "Learning MOC": { folder: "root", content: "# Learning MOC\n\n## Currently Learning\n- [[Obsidian Vault Setup]]\n- [[Book Notes]]" },
+  "Work MOC": { folder: "work", content: "# Work MOC\n\n## Current Sprint\n- [[Meeting Notes 03-24]]" },
+  "Obsidian Vault Setup": { folder: "projects", content: "# Obsidian Vault Setup\n\n## Progress\n- [x] Level 1 completed\n- [x] Level 2 completed\n- [x] Level 3 completed\n- [ ] Level 4 in progress" },
+  "Recipe App": { folder: "projects", content: "# Recipe App\n\nPersonal recipe collection.\n\n## Stack\n- React, Node.js, SQLite" },
+  "AI Agent System": { folder: "projects", content: "# AI Agent System\n\nFuture project: AI task manager." },
+  "Meeting Notes 03-24": { folder: "work", content: "# Meeting Notes â March 24\n\n## Action Items\n- [ ] Update docs\n- [ ] Review PRs" },
+  "Daily Note 2026-03-24": { folder: "daily", content: "# Tuesday, March 24, 2026\n\n## Tasks\n- [ ] Work on vault setup\n- [ ] Attend standup\n\n## Journal\nLearning about core plugins today." },
+  "Book Notes": { folder: "reference", content: "# Book Notes\n\n## Currently Reading\n- Building a Second Brain â Tiago Forte" },
+  "Daily Template": { folder: "templates", content: "# {{date:dddd, MMMM D, YYYY}}\n\n## Tasks\n- [ ]\n\n## Journal\n" },
+  "Meeting Template": { folder: "templates", content: "# Meeting â {{date}}\n\n## Agenda\n-\n\n## Action Items\n- [ ]" }
+};
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// COMMANDS (for command palette)
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const commands = [
+  { name: "Quick Switcher: Open quick switcher", hotkey: "\u2318O", icon: "\uD83D\uDD0D", action: () => showSwitcher() },
+  { name: "Toggle Edit/Reading View", hotkey: "\u2318E", icon: "\uD83D\uDC41" },
+  { name: "Open Graph View", hotkey: "\u2318G", icon: "\uD83C\uDF10" },
+  { name: "Search: Search in all files", hotkey: "\u2318\u21E7F", icon: "\uD83D\uDD0E" },
+  { name: "Daily Notes: Open today's daily note", hotkey: "", icon: "\uD83D\uDCC5" },
+  { name: "Templates: Insert template", hotkey: "", icon: "\uD83D\uDCC4" },
+  { name: "Note Composer: Merge current file with another", hotkey: "", icon: "\uD83D\uDD00" },
+  { name: "Note Composer: Extract selection to new note", hotkey: "", icon: "\u2702\uFE0F" },
+  { name: "Toggle Left Sidebar", hotkey: "\u2318\u21E7L", icon: "\u25F0" },
+  { name: "Toggle Right Sidebar", hotkey: "\u2318\u21E7R", icon: "\u25F3" },
+  { name: "Close Current Tab", hotkey: "\u2318W", icon: "\u2716" },
+  { name: "Split Right", hotkey: "\u2318\\", icon: "\u25EB" },
+  { name: "Open Settings", hotkey: "\u2318,", icon: "\u2699\uFE0F" },
+  { name: "Bookmarks: Bookmark current note", hotkey: "", icon: "\u2B50" },
+  { name: "Slides: Start presentation", hotkey: "", icon: "\uD83C\uDFAC" },
+  { name: "Canvas: Create new canvas", hotkey: "", icon: "\uD83D\uDDBC" },
+  { name: "File Recovery: Open saved snapshots", hotkey: "", icon: "\uD83D\uDCBE" },
+  { name: "Audio Recorder: Start recording", hotkey: "", icon: "\uD83C\uDFA4" },
+  { name: "Word Count: Toggle word count", hotkey: "", icon: "\uD83D\uDD22" },
+  { name: "Unique Note Creator: Create new unique note", hotkey: "", icon: "\uD83C\uDD95" },
+  { name: "Reload Without Saving", hotkey: "", icon: "\u21BB" }
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSONS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const lessons = [
+  {
+    section: "4.1 Essential Plugins",
+    id: "plugin-overview",
+    title: "Enabling Core Plugins",
+    icon: "\u2699\uFE0F",
+    desc: 'Core plugins ship with Obsidian but must be enabled in <strong>Settings > Core Plugins</strong>. Toggle them on/off based on your needs. Some are essential (Backlinks, Quick Switcher), others are situational (Slides, Audio Recorder).',
+    task: 'Enable at least 8 plugins using the toggles in the demo panel. Read what each one does.',
+    demoType: "toggles",
+    starter: "# Core Plugins â My Setup\n\nPlugins I've enabled and why:\n\n## Essential\n- Backlinks â see what links to current note\n- Quick Switcher â fast note navigation\n- Command Palette â run any action\n- Search â full-text vault search\n- Graph View â visualize connections\n\n## Useful\n- Templates â consistent note structure\n- Daily Notes â one note per day\n- Bookmarks â pin frequently used notes\n- Outline â table of contents sidebar\n\n## Situational\n- Canvas, Slides, Audio Recorder\n",
+    verify: () => {
+      const on = document.querySelectorAll('.toggle-switch.on').length;
+      if (on >= 8) return { pass: true, msg: `${on} plugins enabled! That's a solid setup.` };
+      return { pass: false, msg: `Enable 8+ plugins. Currently: ${on} enabled.` };
+    }
+  },
+  {
+    section: "4.1 Essential Plugins",
+    id: "quick-switcher",
+    title: "Quick Switcher",
+    icon: "\uD83D\uDD0D",
+    desc: 'Press <span class="kbd">\u2318O</span> to open the Quick Switcher â a fuzzy search that finds notes by filename. Type a few characters and it matches instantly. Try it now! Click "Open Switcher" or press <span class="kbd">\u2318O</span>.',
+    task: 'Open the Quick Switcher (button or \u2318O), search for a note, and select it. Do this at least 3 times to explore.',
+    demoType: "switcher",
+    starter: "# Quick Switcher Notes\n\n## What it does\n- Opens with Cmd+O\n- Fuzzy matches note filenames\n- Press Enter to open the selected note\n- Press Esc to close\n\n## Tips\n- Type partial words: \"proj\" finds \"Projects MOC\"\n- Most recently opened notes appear first\n- Works even with hundreds of notes\n\n## My shortcut muscle memory\n- Cmd+O â type â Enter. Done.\n",
+    verify: () => {
+      if (switcherUseCount >= 3) return { pass: true, msg: `Used Quick Switcher ${switcherUseCount} times! Cmd+O will become muscle memory.` };
+      return { pass: false, msg: `Use the Quick Switcher 3 times. Used: ${switcherUseCount}. Click "Open Switcher" or press Cmd+O.` };
+    }
+  },
+  {
+    section: "4.1 Essential Plugins",
+    id: "command-palette",
+    title: "Command Palette",
+    icon: "\u2328",
+    desc: 'Press <span class="kbd">\u2318P</span> to open the Command Palette â every action in Obsidian is a command you can search for. Forgotten a hotkey? Search the palette. Want to try a plugin feature? It\'s here.',
+    task: 'Open the Command Palette (button or \u2318P) and explore at least 3 different commands.',
+    demoType: "palette",
+    starter: "# Command Palette Notes\n\n## What it does\n- Opens with Cmd+P\n- Lists every available command\n- Fuzzy search by name\n- Shows hotkeys next to commands\n\n## Why it matters\n- You don't need to memorize hotkeys\n- Discover features you didn't know existed\n- Plugins add their commands here too\n\n## Useful commands I found:\n- \n- \n- \n",
+    verify: () => {
+      if (paletteUseCount >= 3) return { pass: true, msg: `Explored ${paletteUseCount} commands! The palette is your Obsidian cheatsheet.` };
+      return { pass: false, msg: `Use the Command Palette 3 times. Used: ${paletteUseCount}. Click "Open Palette" or press Cmd+P.` };
+    }
+  },
+  {
+    section: "4.1 Essential Plugins",
+    id: "search-plugin",
+    title: "Search",
+    icon: "\uD83D\uDD0E",
+    desc: '<span class="kbd">\u2318\u21E7F</span> opens vault-wide search. Beyond basic text search, it supports operators: <code>path:</code>, <code>file:</code>, <code>tag:</code>, <code>line:()</code>, <code>section:()</code>. Use filters to narrow results.',
+    task: 'Use the search demo to try at least 3 different searches. Try a text search, a tag filter, and a path filter.',
+    demoType: "search",
+    starter: "# Search Tips\n\n## Operators\n- `path:projects/` â files in projects folder\n- `file:MOC` â filenames containing MOC\n- `tag:status/active` â notes with this tag\n- `line:(recipe app)` â both words on same line\n\n## Modifiers\n- Quotes for exact match: \"Building a Second Brain\"\n- Minus to exclude: -tag:archived\n- Combine: path:work/ tag:meeting\n\n## My most useful searches:\n- \n",
+    verify: () => {
+      if (searchUseCount >= 3) return { pass: true, msg: `${searchUseCount} searches! You can find anything in your vault now.` };
+      return { pass: false, msg: `Run 3+ searches. Used: ${searchUseCount}. Type in the search box and click Search.` };
+    }
+  },
+  {
+    section: "4.1 Essential Plugins",
+    id: "bookmarks",
+    title: "Bookmarks",
+    icon: "\u2B50",
+    desc: 'Pin frequently accessed notes, searches, headings, or graph views. Bookmarks appear in the left sidebar for one-click access. Like browser bookmarks but for your vault.',
+    task: 'Add at least 4 bookmarks using the demo panel. Include a mix of notes.',
+    demoType: "bookmarks",
+    starter: "# Bookmarks Setup\n\n## My Bookmarks\n- Home â vault entry point\n- Projects MOC â project overview\n- Daily notes â today's note\n- Meeting template â quick access for meetings\n\n## What to bookmark\n- Notes you open multiple times per day\n- Your home/dashboard note\n- Current project notes\n- Templates you use often\n\n## Types of bookmarks in Obsidian\n- Note bookmarks\n- Heading bookmarks (specific section)\n- Search bookmarks (saved search query)\n- Graph bookmarks (saved graph filter)\n",
+    verify: () => {
+      if (bookmarksList.length >= 4) return { pass: true, msg: `${bookmarksList.length} bookmarks! Quick access to your most important notes.` };
+      return { pass: false, msg: `Add 4+ bookmarks. Have: ${bookmarksList.length}. Type a note name and click Add.` };
+    }
+  },
+  {
+    section: "4.1 Essential Plugins",
+    id: "outline",
+    title: "Outline & Page Preview",
+    icon: "\uD83D\uDCCB",
+    desc: '<strong>Outline</strong> shows a table of contents for the current note â click any heading to jump. <strong>Page Preview</strong> shows a popup when you hover over a [[link]]. Together they make navigation effortless.',
+    task: 'Write a well-structured note with at least 5 headings at different levels. Watch the outline update in the demo panel.',
+    demoType: "outline",
+    starter: "# My Development Setup\n\n## Hardware\n\n### Mac Studio\n- Apple M2 Ultra\n- 64GB RAM\n- Great for local LLM inference\n\n### Peripherals\n- Mechanical keyboard\n- Ultrawide monitor\n\n## Software\n\n### Terminal\n- Ghostty terminal\n- tmux for session management\n- zsh with custom config\n\n### Editors\n- VS Code for coding\n- Obsidian for notes\n\n### Dev Tools\n- Docker\n- Git\n- Node.js / Python\n\n## Workflow\n- Architecture first\n- Small atomic commits\n- Document as you go\n",
+    verify: (text) => {
+      const h = text.match(/^#{1,6}\s+.+/gm) || [];
+      const levels = new Set(h.map(x => x.match(/^(#+)/)[1].length));
+      if (h.length >= 5 && levels.size >= 2) return { pass: true, msg: `${h.length} headings across ${levels.size} levels. Great structure for the outline!` };
+      return { pass: false, msg: `Need 5+ headings at 2+ levels. Have ${h.length} headings, ${levels.size} levels.` };
+    }
+  },
+  {
+    section: "4.2 Power Plugins",
+    id: "canvas",
+    title: "Canvas",
+    icon: "\uD83D\uDDBC",
+    desc: 'An <strong>infinite whiteboard</strong> inside Obsidian. Drag notes, images, and text cards onto a visual canvas. Connect them with arrows. Great for brainstorming, planning, and spatial thinking.',
+    task: 'Arrange the nodes on the canvas. Drag them around to create a layout that makes sense. Then write notes about how you\'d use Canvas.',
+    demoType: "canvas",
+    starter: "# Canvas Notes\n\n## What Canvas is for\n- Visual brainstorming\n- Project planning boards\n- Architecture diagrams\n- Mind mapping\n- Mood boards\n\n## Canvas vs Graph View\n- Graph: auto-generated from links, shows all notes\n- Canvas: manually arranged, curated selection\n- Graph shows your vault's structure\n- Canvas shows YOUR thinking about a topic\n\n## My Canvas ideas\n- Project roadmap with milestones\n- System architecture diagram\n- Weekly planning board\n",
+    verify: (text) => {
+      const sections = text.match(/^##\s+.+/gm) || [];
+      if (sections.length >= 2 && text.length > 150) return { pass: true, msg: "Canvas explored! Drag nodes to plan visually." };
+      return { pass: false, msg: "Write at least 2 sections about how you'd use Canvas." };
+    }
+  },
+  {
+    section: "4.2 Power Plugins",
+    id: "slides",
+    title: "Slides",
+    icon: "\uD83C\uDFAC",
+    desc: 'Turn any note into a <strong>slideshow</strong> by separating slides with <code>---</code>. Each section between separators becomes one slide. No PowerPoint needed â write slides in markdown, present from Obsidian.',
+    task: 'Write a presentation with at least 4 slides separated by <code>---</code>. Watch the live preview in the demo panel.',
+    demoType: "slides",
+    starter: "# Why Obsidian\n\nA brief presentation\n\n---\n\n## The Problem\n\n- Notes scattered across apps\n- No connections between ideas\n- Locked into proprietary formats\n- Sync issues between devices\n\n---\n\n## The Solution\n\n- Local markdown files you own\n- Wiki-style linking between notes\n- 1000+ community plugins\n- Works offline, syncs your way\n\n---\n\n## Key Features\n\n- `[[Wiki Links]]` connect everything\n- Graph View shows relationships\n- Properties add structured metadata\n- Templates for consistency\n\n---\n\n## Getting Started\n\n1. Download Obsidian\n2. Create a vault\n3. Start writing\n4. Link as you go\n\n> The best notes app is the one you actually use.\n",
+    verify: (text) => {
+      const slides = text.split(/\n---\n/).filter(s => s.trim());
+      if (slides.length >= 4) return { pass: true, msg: `${slides.length}-slide presentation! Start Presentation from the demo panel.` };
+      return { pass: false, msg: `Need 4+ slides separated by ---. Have ${slides.length}.` };
+    }
+  },
+  {
+    section: "4.2 Power Plugins",
+    id: "note-composer",
+    title: "Note Composer",
+    icon: "\u2702\uFE0F",
+    desc: '<strong>Merge</strong> two notes into one, or <strong>extract</strong> a selection into a new note (leaving a link behind). Essential for refactoring your vault â split overgrown notes, combine fragments.',
+    task: 'Use the Note Composer demo to either merge or extract content. Then document when each operation is useful.',
+    demoType: "composer",
+    starter: "# Note Composer Guide\n\n## Extract (Split)\nSelect text in a note â Extract to new note.\n- Original gets a [[link]] replacing the selection\n- New note contains the extracted text\n- **Use when**: a note has grown too big, or a section deserves its own note\n\n## Merge (Combine)\nMerge current note into another â Content appended.\n- Source note content moves to target\n- Source can be deleted after\n- **Use when**: you have fragments that belong together\n\n## Real Examples\n- Daily note has a big project update â Extract to project note\n- Three meeting notes about same topic â Merge into summary\n- Research note grew to 2000 words â Split into subtopics\n",
+    verify: (text) => {
+      const hasExtract = /extract|split/i.test(text);
+      const hasMerge = /merge|combine/i.test(text);
+      const sections = text.match(/^##\s+.+/gm) || [];
+      if (hasExtract && hasMerge && sections.length >= 2) return { pass: true, msg: "Note Composer mastered! Merge and extract keep your vault clean." };
+      return { pass: false, msg: "Document both Extract and Merge operations with examples." };
+    }
+  },
+  {
+    section: "4.2 Power Plugins",
+    id: "daily-notes-plugin",
+    title: "Daily Notes Plugin",
+    icon: "\uD83D\uDCC5",
+    desc: 'The core Daily Notes plugin auto-creates one note per day. Configure: <strong>Date format</strong> (YYYY-MM-DD), <strong>Folder</strong> (daily/), <strong>Template</strong> (templates/daily.md). Open today\'s note with one click or hotkey.',
+    task: 'Configure the daily notes settings in the demo and write about your ideal daily note setup.',
+    demoType: "daily-config",
+    starter: "# My Daily Notes Config\n\n## Settings\n- **Date format**: YYYY-MM-DD (sortable, clean)\n- **Folder**: daily/\n- **Template**: templates/daily-template.md\n- **Open on startup**: Yes\n\n## Format options explained\n- `YYYY-MM-DD` â 2026-03-24 (recommended, sorts correctly)\n- `DD-MM-YYYY` â 24-03-2026 (European style)\n- `MMM D, YYYY` â Mar 24, 2026 (readable)\n- `YYYY/MM/YYYY-MM-DD` â 2026/03/2026-03-24 (nested folders by month)\n\n## My daily note workflow\n1. Opens automatically on vault launch\n2. Morning: plan tasks for the day\n3. During day: capture inbox items\n4. Evening: journal + process inbox\n5. Link to project notes and MOCs\n",
+    verify: (text) => {
+      const hasFormat = /YYYY|date format/i.test(text);
+      const hasFolder = /daily\//i.test(text);
+      const hasTemplate = /template/i.test(text);
+      if (hasFormat && hasFolder && hasTemplate) return { pass: true, msg: "Daily notes configured! Your daily practice starts here." };
+      return { pass: false, msg: "Document your date format, folder, and template choices." };
+    }
+  },
+  {
+    section: "4.2 Power Plugins",
+    id: "file-recovery",
+    title: "File Recovery & Sync",
+    icon: "\uD83D\uDCBE",
+    desc: '<strong>File Recovery</strong> takes periodic snapshots of your notes â a local safety net. <strong>Sync</strong> (paid) provides end-to-end encrypted sync across devices. <strong>Publish</strong> (paid) turns your vault into a website.',
+    task: 'Write about your backup strategy: which recovery/sync approach you\'ll use and why.',
+    demoType: "info",
+    starter: "# Backup & Recovery Strategy\n\n## File Recovery (free, built-in)\n- Takes snapshots every few minutes\n- Access via Command Palette: \"File Recovery: Open saved snapshots\"\n- Local only â doesn't protect against disk failure\n- Good for: accidental edits, undoing changes\n\n## Sync Options\n\n### Obsidian Sync ($4/mo)\n- End-to-end encrypted\n- Works across all devices\n- Version history built in\n- Easiest, most reliable option\n\n### Git-based (free)\n- Use Obsidian Git plugin\n- Auto-commit and push on interval\n- Version history via git log\n- Requires GitHub/GitLab account\n- My preferred approach for privacy\n\n### iCloud (free, macOS/iOS)\n- Just put vault in iCloud Drive\n- Can have sync conflicts with large vaults\n- Simplest setup, least reliable\n\n## My choice\nGit-based backup â free, versioned, full control.\nFile Recovery as additional safety net.\n",
+    verify: (text) => {
+      const strategies = ['sync', 'git', 'icloud', 'backup', 'recovery'].filter(s => text.toLowerCase().includes(s));
+      if (strategies.length >= 3 && text.length > 200) return { pass: true, msg: `Covered ${strategies.length} backup approaches. Your notes are safe!` };
+      return { pass: false, msg: "Document at least 3 backup/sync approaches (sync, git, icloud, recovery, etc.)." };
+    }
+  },
+  {
+    section: "4.2 Power Plugins",
+    id: "unique-notes",
+    title: "Unique Note Creator",
+    icon: "\uD83C\uDD95",
+    desc: 'Creates notes with <strong>timestamp-based unique IDs</strong> (like 202603241430). Used in Zettelkasten method where every note gets a unique identifier. Not for everyone â but powerful for atomic note-taking.',
+    task: 'Write about whether Zettelkasten-style unique IDs fit your workflow, or if descriptive names work better.',
+    demoType: "info",
+    starter: "# Unique Notes vs Descriptive Names\n\n## Unique Note Creator\n- Generates: `202603241430 My Note Title`\n- Timestamp guarantees uniqueness\n- Zettelkasten method relies on this\n- Notes found by links, not by name\n\n## Descriptive Names (my current approach)\n- `obsidian-vault-setup.md`\n- Human-readable at a glance\n- Searchable by name\n- Quick Switcher friendly\n\n## When Unique IDs Help\n- Very large vaults (1000+ notes)\n- Strict Zettelkasten practice\n- When note names might collide\n- Academic research with citations\n\n## My Decision\nDescriptive names for now. My vault is small enough\nthat readable names + Quick Switcher work great.\nMay revisit if vault grows past 500 notes.\n",
+    verify: (text) => {
+      const hasComparison = /unique|zettelkasten|descriptive|timestamp/i.test(text);
+      const hasDecision = /decision|choice|prefer|my approach|I'll use/i.test(text);
+      if (hasComparison && hasDecision) return { pass: true, msg: "Thoughtful comparison! Knowing when NOT to use a feature is just as valuable." };
+      return { pass: false, msg: "Compare unique IDs vs descriptive names and state your preference." };
+    }
+  }
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// STATE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let currentLesson = null, completedLessons = new Set();
+let switcherUseCount = 0, paletteUseCount = 0, searchUseCount = 0;
+let bookmarksList = ["Home", "Projects MOC"];
+let enabledPlugins = new Set(["backlinks","quick-switcher","command-palette","search","graph-view","outline","file-explorer","tags"]);
+try { const s=localStorage.getItem('obs-l4-progress'); if(s) completedLessons=new Set(JSON.parse(s)); } catch(e){}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// PLUGIN TOGGLE DATA
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const pluginList = [
+  { id:"backlinks", name:"Backlinks", icon:"\u2190", desc:"See what links to the current note", on:true },
+  { id:"quick-switcher", name:"Quick Switcher", icon:"\uD83D\uDD0D", desc:"Fast note navigation (Cmd+O)", on:true },
+  { id:"command-palette", name:"Command Palette", icon:"\u2328", desc:"Run any command (Cmd+P)", on:true },
+  { id:"search", name:"Search", icon:"\uD83D\uDD0E", desc:"Full-text vault search", on:true },
+  { id:"graph-view", name:"Graph View", icon:"\uD83C\uDF10", desc:"Visualize note connections", on:true },
+  { id:"templates", name:"Templates", icon:"\uD83D\uDCC4", desc:"Insert pre-made note structures", on:false },
+  { id:"daily-notes", name:"Daily Notes", icon:"\uD83D\uDCC5", desc:"One note per day", on:false },
+  { id:"bookmarks", name:"Bookmarks", icon:"\u2B50", desc:"Pin frequently used notes", on:true },
+  { id:"outline", name:"Outline", icon:"\uD83D\uDCCB", desc:"Table of contents for current note", on:true },
+  { id:"page-preview", name:"Page Preview", icon:"\uD83D\uDC41", desc:"Hover over links to preview content", on:true },
+  { id:"tags", name:"Tags", icon:"\uD83C\uDFF7", desc:"Tag browser pane", on:true },
+  { id:"canvas", name:"Canvas", icon:"\uD83D\uDDBC", desc:"Infinite whiteboard", on:false },
+  { id:"slides", name:"Slides", icon:"\uD83C\uDFAC", desc:"Present notes as slideshows", on:false },
+  { id:"note-composer", name:"Note Composer", icon:"\u2702\uFE0F", desc:"Merge and split notes", on:false },
+  { id:"file-recovery", name:"File Recovery", icon:"\uD83D\uDCBE", desc:"Snapshot-based local recovery", on:false },
+  { id:"audio-recorder", name:"Audio Recorder", icon:"\uD83C\uDFA4", desc:"Record and embed audio", on:false },
+  { id:"word-count", name:"Word Count", icon:"\uD83D\uDD22", desc:"Status bar word count", on:false },
+  { id:"unique-note", name:"Unique Note Creator", icon:"\uD83C\uDD95", desc:"Zettelkasten-style timestamped notes", on:false },
+  { id:"sync", name:"Sync (paid)", icon:"\u2601\uFE0F", desc:"End-to-end encrypted sync", on:false },
+  { id:"publish", name:"Publish (paid)", icon:"\uD83C\uDF10", desc:"Publish vault as website", on:false },
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SIDEBAR
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function buildLessonList(){
+  let html='',sec='';
+  lessons.forEach((l,i)=>{
+    if(l.section!==sec){sec=l.section;html+=`<div class="lesson-section-title">${sec}</div>`}
+    html+=`<div class="lesson-item ${currentLesson===i?'active':''} ${completedLessons.has(l.id)?'completed':''}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?'\u2713':''}</div><span class="plugin-icon">${l.icon}</span><span>${l.title}</span></div>`;
+  });
+  document.getElementById('lessonList').innerHTML=html;
+  const t=lessons.length,d=completedLessons.size;
+  document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';
+  document.getElementById('progressText').textContent=`${d} / ${t} completed`;
+  localStorage.setItem('obs-l4-progress',JSON.stringify([...completedLessons]));
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// DEMO RENDERERS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function renderDemo(type) {
+  const area = document.getElementById('demoArea');
+  document.getElementById('demoLabel').textContent = {
+    toggles:'Settings > Core Plugins', switcher:'Quick Switcher Demo', palette:'Command Palette Demo',
+    search:'Search Demo', bookmarks:'Bookmarks Demo', outline:'Outline & Preview', canvas:'Canvas Demo',
+    slides:'Slides Preview', composer:'Note Composer Demo', 'daily-config':'Daily Notes Config', info:'Reference'
+  }[type] || 'Demo';
+
+  if (type === 'toggles') {
+    let html = '<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Toggle plugins on/off. Enabled plugins get a green switch.</div>';
+    pluginList.forEach(p => {
+      const isOn = enabledPlugins.has(p.id);
+      html += `<div class="plugin-toggle"><div class="pt-left"><span class="pt-icon">${p.icon}</span><div><div class="pt-name">${p.name}</div><div class="pt-desc">${p.desc}</div></div></div><div class="toggle-switch ${isOn?'on':''}" onclick="togglePlugin('${p.id}',this)"><div class="toggle-knob"></div></div></div>`;
+    });
+    area.innerHTML = html;
+  }
+  else if (type === 'switcher') {
+    area.innerHTML = `<div style="text-align:center;padding:40px 20px"><div style="font-size:48px;margin-bottom:16px">\uD83D\uDD0D</div><div style="font-size:16px;font-weight:600;margin-bottom:8px">Quick Switcher</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:24px">Press <span class="kbd">\u2318O</span> or click below to open</div><button onclick="showSwitcher()" style="padding:10px 24px;background:var(--accent);color:var(--bg-tertiary);border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Open Switcher</button><div style="margin-top:24px;font-size:12px;color:var(--text-muted)">Times used: <span id="switcherCount">${switcherUseCount}</span></div></div>`;
+  }
+  else if (type === 'palette') {
+    area.innerHTML = `<div style="text-align:center;padding:40px 20px"><div style="font-size:48px;margin-bottom:16px">\u2328</div><div style="font-size:16px;font-weight:600;margin-bottom:8px">Command Palette</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:24px">Press <span class="kbd">\u2318P</span> or click below to open</div><button onclick="showPalette()" style="padding:10px 24px;background:var(--accent);color:var(--bg-tertiary);border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Open Palette</button><div style="margin-top:24px;font-size:12px;color:var(--text-muted)">Commands used: <span id="paletteCount">${paletteUseCount}</span></div></div>`;
+  }
+  else if (type === 'search') {
+    area.innerHTML = `<div class="search-panel"><div class="search-input-row"><input class="search-input" id="searchInput" placeholder="Search your vault..." onkeydown="if(event.key==='Enter')runSearch()"><button class="search-btn" onclick="runSearch()">Search</button></div><div class="search-filters"><span class="search-chip active" onclick="setSearchFilter(this,'all')">All</span><span class="search-chip" onclick="setSearchFilter(this,'file:')">file:</span><span class="search-chip" onclick="setSearchFilter(this,'path:')">path:</span><span class="search-chip" onclick="setSearchFilter(this,'tag:')">tag:</span></div><div class="search-results" id="searchResults"></div><div class="search-count" id="searchCount">Type a query and press Search</div></div><div style="font-size:12px;color:var(--text-muted);margin-top:8px">Searches performed: <span id="searchCountNum">${searchUseCount}</span></div>`;
+  }
+  else if (type === 'bookmarks') {
+    renderBookmarks();
+  }
+  else if (type === 'outline') {
+    updateOutline();
+  }
+  else if (type === 'canvas') {
+    renderCanvas();
+  }
+  else if (type === 'slides') {
+    renderSlides();
+  }
+  else if (type === 'composer') {
+    renderComposer();
+  }
+  else if (type === 'daily-config') {
+    area.innerHTML = `<div style="margin-bottom:16px;font-size:13px;color:var(--text-secondary)">Configure how Daily Notes works:</div>
+    <div class="plugin-toggle" style="flex-direction:column;align-items:flex-start;gap:8px">
+      <div style="font-size:13px;font-weight:600;color:var(--blue)">Date Format</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span class="search-chip active" onclick="selectFormat(this)">YYYY-MM-DD</span>
+        <span class="search-chip" onclick="selectFormat(this)">DD-MM-YYYY</span>
+        <span class="search-chip" onclick="selectFormat(this)">MMM D, YYYY</span>
+        <span class="search-chip" onclick="selectFormat(this)">YYYY/MM/YYYY-MM-DD</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Preview: <span style="color:var(--yellow)">2026-03-24</span></div>
+    </div>
+    <div class="plugin-toggle" style="flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px">
+      <div style="font-size:13px;font-weight:600;color:var(--blue)">Folder</div>
+      <div style="display:flex;gap:6px"><span class="search-chip active">daily/</span><span class="search-chip">journal/</span><span class="search-chip">root (no folder)</span></div>
+    </div>
+    <div class="plugin-toggle" style="flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px">
+      <div style="font-size:13px;font-weight:600;color:var(--blue)">Template</div>
+      <div style="display:flex;gap:6px"><span class="search-chip active">Daily Template</span><span class="search-chip">None</span></div>
+    </div>
+    <div class="plugin-toggle" style="margin-top:8px"><div class="pt-left"><span class="pt-icon">\uD83D\uDCC5</span><div><div class="pt-name">Open on startup</div><div class="pt-desc">Auto-open today's daily note when vault opens</div></div></div><div class="toggle-switch on"><div class="toggle-knob"></div></div></div>`;
+  }
+  else if (type === 'info') {
+    area.innerHTML = `<div style="text-align:center;padding:40px 20px"><div style="font-size:48px;margin-bottom:16px">\uD83D\uDCDA</div><div style="font-size:16px;font-weight:600;margin-bottom:8px">Reference Lesson</div><div style="font-size:13px;color:var(--text-secondary);max-width:400px;margin:0 auto">This lesson is about understanding the concepts. Write your notes in the editor on the right.</div></div>`;
+  }
+}
+
+function selectFormat(el) {
+  el.parentElement.querySelectorAll('.search-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// PLUGIN TOGGLE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function togglePlugin(id, el) {
+  if (enabledPlugins.has(id)) { enabledPlugins.delete(id); el.classList.remove('on'); }
+  else { enabledPlugins.add(id); el.classList.add('on'); }
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// QUICK SWITCHER
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function showSwitcher() {
+  document.getElementById('switcherModal').classList.add('show');
+  const inp = document.getElementById('switcherInput');
+  inp.value = '';
+  inp.focus();
+  filterSwitcher();
+}
+function hideSwitcher() { document.getElementById('switcherModal').classList.remove('show'); }
+function filterSwitcher() {
+  const q = document.getElementById('switcherInput').value.toLowerCase();
+  const results = Object.keys(vaultNotes).filter(n => n.toLowerCase().includes(q)).slice(0, 8);
+  document.getElementById('switcherResults').innerHTML = results.map((name, i) => {
+    const highlighted = q ? name.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi'), '<mark>$1</mark>') : name;
+    return `<div class="modal-result ${i===0?'selected':''}" onclick="selectSwitcherResult('${name.replace(/'/g,"\\'")}')" onmouseenter="this.parentElement.querySelectorAll('.modal-result').forEach(r=>r.classList.remove('selected'));this.classList.add('selected')"><span class="mr-icon">\uD83D\uDCC4</span><span class="mr-title">${highlighted}</span><span class="mr-path">${vaultNotes[name].folder}/</span></div>`;
+  }).join('');
+}
+function selectSwitcherResult(name) {
+  switcherUseCount++;
+  hideSwitcher();
+  showToast(`Opened: ${name}`, 'info');
+  const el = document.getElementById('switcherCount');
+  if (el) el.textContent = switcherUseCount;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// COMMAND PALETTE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function showPalette() {
+  document.getElementById('paletteModal').classList.add('show');
+  const inp = document.getElementById('paletteInput');
+  inp.value = '';
+  inp.focus();
+  filterPalette();
+}
+function hidePalette() { document.getElementById('paletteModal').classList.remove('show'); }
+function filterPalette() {
+  const q = document.getElementById('paletteInput').value.toLowerCase();
+  const results = commands.filter(c => c.name.toLowerCase().includes(q)).slice(0, 10);
+  document.getElementById('paletteResults').innerHTML = results.map((cmd, i) => {
+    const highlighted = q ? cmd.name.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi'), '<mark>$1</mark>') : cmd.name;
+    return `<div class="modal-result ${i===0?'selected':''}" onclick="selectPaletteResult('${cmd.name.replace(/'/g,"\\'")}')" onmouseenter="this.parentElement.querySelectorAll('.modal-result').forEach(r=>r.classList.remove('selected'));this.classList.add('selected')"><span class="mr-icon">${cmd.icon}</span><span class="mr-title">${highlighted}</span>${cmd.hotkey?`<span class="mr-hotkey">${cmd.hotkey}</span>`:''}</div>`;
+  }).join('');
+}
+function selectPaletteResult(name) {
+  paletteUseCount++;
+  hidePalette();
+  showToast(`Executed: ${name}`, 'info');
+  const el = document.getElementById('paletteCount');
+  if (el) el.textContent = paletteUseCount;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SEARCH
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let searchFilter = 'all';
+function setSearchFilter(el, filter) {
+  el.parentElement.querySelectorAll('.search-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  searchFilter = filter;
+}
+function runSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  searchUseCount++;
+  const el = document.getElementById('searchCountNum');
+  if (el) el.textContent = searchUseCount;
+  const results = [];
+  Object.entries(vaultNotes).forEach(([name, data]) => {
+    let match = false;
+    if (searchFilter === 'file:') match = name.toLowerCase().includes(q.toLowerCase());
+    else if (searchFilter === 'path:') match = data.folder.toLowerCase().includes(q.toLowerCase());
+    else if (searchFilter === 'tag:') match = data.content.includes('#' + q);
+    else match = name.toLowerCase().includes(q.toLowerCase()) || data.content.toLowerCase().includes(q.toLowerCase());
+    if (match) {
+      const lines = data.content.split('\n');
+      const matchLine = lines.find(l => l.toLowerCase().includes(q.toLowerCase())) || lines[0];
+      const highlighted = matchLine.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'gi'), '<mark>$1</mark>');
+      results.push({ name, context: highlighted, folder: data.folder });
+    }
+  });
+  let html = results.map(r => `<div class="search-result"><div class="sr-title">${r.name} <span style="font-size:10px;color:var(--text-muted);font-weight:400">${r.folder}/</span></div><div class="sr-context">${r.context}</div></div>`).join('');
+  if (!results.length) html = '<div style="padding:16px;text-align:center;color:var(--text-muted)">No results found</div>';
+  document.getElementById('searchResults').innerHTML = html;
+  document.getElementById('searchCount').textContent = `${results.length} result${results.length!==1?'s':''} for "${q}"`;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// BOOKMARKS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function renderBookmarks() {
+  const area = document.getElementById('demoArea');
+  let html = '<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Your pinned notes for quick access:</div>';
+  bookmarksList.forEach((name, i) => {
+    html += `<div class="bookmark-item"><span class="bm-icon">\u2B50</span><span class="bm-name">${name}</span><span class="bm-remove" onclick="removeBookmark(${i})">\u2716</span></div>`;
+  });
+  html += `<div class="bookmark-add"><input id="bookmarkInput" placeholder="Note name to bookmark..." onkeydown="if(event.key==='Enter')addBookmark()"><button onclick="addBookmark()">Add</button></div>`;
+  html += `<div style="margin-top:16px;padding:12px;background:var(--bg-surface);border-radius:8px;font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Tip:</strong> In real Obsidian, right-click any note â Bookmark. Or use Command Palette â "Bookmark current note".</div>`;
+  area.innerHTML = html;
+}
+function addBookmark() {
+  const inp = document.getElementById('bookmarkInput');
+  const name = inp.value.trim();
+  if (name && !bookmarksList.includes(name)) { bookmarksList.push(name); inp.value = ''; renderBookmarks(); showToast(`Bookmarked: ${name}`, 'info'); }
+}
+function removeBookmark(i) { bookmarksList.splice(i, 1); renderBookmarks(); }
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// OUTLINE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function updateOutline() {
+  const area = document.getElementById('demoArea');
+  const text = document.getElementById('editor').value;
+  const headings = text.match(/^#{1,6}\s+.+/gm) || [];
+  let html = '<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Table of contents (auto-generated from headings):</div>';
+  html += '<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:12px">';
+  if (headings.length === 0) { html += '<div style="color:var(--text-muted);font-size:12px;font-style:italic">No headings found. Add # headings to see the outline.</div>'; }
+  headings.forEach(h => {
+    const level = h.match(/^(#+)/)[1].length;
+    const title = h.replace(/^#+\s+/, '');
+    const colors = ['','var(--text-primary)','var(--accent)','var(--teal)','var(--peach)','var(--pink)','var(--text-muted)'];
+    html += `<div style="padding:4px 0 4px ${(level-1)*16}px;font-size:${Math.max(11,15-level)}px;color:${colors[level]};${level<=2?'font-weight:600;':''}cursor:pointer;border-radius:4px;transition:background .1s" onmouseenter="this.style.background='var(--bg-hover)'" onmouseleave="this.style.background=''">${title}</div>`;
+  });
+  html += '</div>';
+  html += `<div style="margin-top:16px;padding:12px;background:var(--bg-surface);border-radius:8px"><div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px">\uD83D\uDC41 Page Preview</div><div style="font-size:11px;color:var(--text-muted)">In real Obsidian, hovering over any [[link]] shows a popup preview of that note's content. No click needed â just hover and peek.</div></div>`;
+  area.innerHTML = html;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// CANVAS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let canvasNodes = [
+  { id:0, x:60, y:40, title:"Home", body:"Vault entry point" },
+  { id:1, x:280, y:30, title:"Projects MOC", body:"Active projects" },
+  { id:2, x:280, y:150, title:"Learning MOC", body:"Studies & courses" },
+  { id:3, x:500, y:40, title:"Obsidian Setup", body:"Current project" },
+  { id:4, x:500, y:150, title:"Recipe App", body:"Cooking app" },
+  { id:5, x:60, y:170, title:"Daily Note", body:"Today's capture" }
+];
+let canvasEdges = [{from:0,to:1},{from:0,to:2},{from:1,to:3},{from:1,to:4},{from:0,to:5},{from:5,to:3}];
+let dragNode=null, dragOff={x:0,y:0};
+
+function renderCanvas() {
+  const area = document.getElementById('demoArea');
+  area.style.padding = '0';
+  area.style.position = 'relative';
+  let html = '<div class="canvas-area" id="canvasArea">';
+  // SVG edges
+  html += '<svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none" id="canvasEdges"></svg>';
+  canvasNodes.forEach(n => {
+    html += `<div class="canvas-node" id="cn${n.id}" style="left:${n.x}px;top:${n.y}px" onmousedown="startDragNode(event,${n.id})"><div class="cn-title">${n.title}</div><div class="cn-body">${n.body}</div></div>`;
+  });
+  html += '<div class="canvas-toolbar"><button onclick="addCanvasNode()">+ Add Card</button><button onclick="resetCanvas()">Reset</button></div>';
+  html += '</div>';
+  area.innerHTML = html;
+  drawCanvasEdges();
+}
+function drawCanvasEdges() {
+  const svg = document.getElementById('canvasEdges');
+  if (!svg) return;
+  let paths = '';
+  canvasEdges.forEach(e => {
+    const a = canvasNodes[e.from], b = canvasNodes[e.to];
+    if (!a||!b) return;
+    const ax=a.x+60, ay=a.y+25, bx=b.x+60, by=b.y+25;
+    paths += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="rgba(180,190,254,0.2)" stroke-width="1.5"/>`;
+  });
+  svg.innerHTML = paths;
+}
+function startDragNode(e, id) {
+  dragNode = id;
+  const n = canvasNodes[id];
+  dragOff = { x: e.clientX - n.x, y: e.clientY - n.y };
+  const area = document.getElementById('canvasArea');
+  area.classList.add('dragging');
+  const move = (ev) => {
+    const rect = area.getBoundingClientRect();
+    canvasNodes[id].x = Math.max(0, Math.min(rect.width-140, ev.clientX - dragOff.x));
+    canvasNodes[id].y = Math.max(0, Math.min(rect.height-60, ev.clientY - dragOff.y));
+    const el = document.getElementById('cn'+id);
+    if (el) { el.style.left = canvasNodes[id].x+'px'; el.style.top = canvasNodes[id].y+'px'; }
+    drawCanvasEdges();
+  };
+  const up = () => { dragNode=null; area.classList.remove('dragging'); document.removeEventListener('mousemove',move); document.removeEventListener('mouseup',up); };
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', up);
+}
+function addCanvasNode() {
+  const id = canvasNodes.length;
+  canvasNodes.push({ id, x:150+Math.random()*200, y:80+Math.random()*100, title:"New Card", body:"Double-click to edit" });
+  renderCanvas();
+}
+function resetCanvas() {
+  canvasNodes = [
+    { id:0,x:60,y:40,title:"Home",body:"Vault entry point" },
+    { id:1,x:280,y:30,title:"Projects MOC",body:"Active projects" },
+    { id:2,x:280,y:150,title:"Learning MOC",body:"Studies & courses" },
+    { id:3,x:500,y:40,title:"Obsidian Setup",body:"Current project" },
+    { id:4,x:500,y:150,title:"Recipe App",body:"Cooking app" },
+    { id:5,x:60,y:170,title:"Daily Note",body:"Today's capture" }
+  ];
+  canvasEdges=[{from:0,to:1},{from:0,to:2},{from:1,to:3},{from:1,to:4},{from:0,to:5},{from:5,to:3}];
+  renderCanvas();
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SLIDES
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let currentSlide = 0;
+function renderSlides() {
+  const text = document.getElementById('editor').value;
+  const slides = text.split(/\n---\n/).filter(s => s.trim());
+  currentSlide = Math.min(currentSlide, slides.length - 1);
+  if (currentSlide < 0) currentSlide = 0;
+  const area = document.getElementById('demoArea');
+  area.style.padding = '0';
+  let slideHtml = '';
+  if (slides.length > 0) {
+    marked.setOptions({breaks:true,gfm:true});
+    slideHtml = marked.parse(slides[currentSlide] || '');
+  }
+  area.innerHTML = `<div class="slides-container"><div class="slides-stage"><div class="slide">${slideHtml || '<p style="color:var(--text-muted)">No slides. Separate slides with ---</p>'}</div></div><div class="slides-controls"><button onclick="prevSlide()">&larr; Prev</button><span class="slide-counter">${currentSlide+1} / ${slides.length}</span><button onclick="nextSlide()">Next &rarr;</button></div></div>`;
+}
+function prevSlide() { if (currentSlide > 0) { currentSlide--; renderSlides(); } }
+function nextSlide() {
+  const slides = document.getElementById('editor').value.split(/\n---\n/).filter(s=>s.trim());
+  if (currentSlide < slides.length-1) { currentSlide++; renderSlides(); }
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// NOTE COMPOSER
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function renderComposer() {
+  const area = document.getElementById('demoArea');
+  area.innerHTML = `<div style="margin-bottom:8px;font-size:13px;color:var(--text-secondary)">Simulate merging and extracting notes:</div>
+  <div class="composer-split">
+    <div class="composer-note"><div class="cn-header">\uD83D\uDCC4 Source Note</div><textarea id="composerSrc"># Meeting Notes\n\n## Sprint Review\nDiscussed project progress.\n\n## Deep Dive: Auth System\nThe auth system needs a complete rewrite.\nCurrent session handling is insecure.\nWe need to migrate to JWT tokens.\nThis is complex enough for its own project note.</textarea></div>
+    <div class="composer-note"><div class="cn-header">\uD83D\uDCC4 Target Note</div><textarea id="composerDst"># Auth System Rewrite\n\n## Background\nIdentified during sprint review.\n</textarea></div>
+  </div>
+  <div class="composer-actions">
+    <button onclick="composerExtract()">\u2702\uFE0F Extract Selection to Target</button>
+    <button onclick="composerMerge()">\uD83D\uDD00 Merge Source into Target</button>
+  </div>`;
+}
+function composerExtract() {
+  const src = document.getElementById('composerSrc');
+  const dst = document.getElementById('composerDst');
+  const selected = src.value.substring(src.selectionStart, src.selectionEnd);
+  if (!selected) { showToast('Select text in Source Note first!', 'info'); return; }
+  src.value = src.value.substring(0, src.selectionStart) + '[[Auth System Rewrite]]' + src.value.substring(src.selectionEnd);
+  dst.value += '\n' + selected;
+  showToast('Extracted! Source now has a link.', 'success');
+}
+function composerMerge() {
+  const src = document.getElementById('composerSrc');
+  const dst = document.getElementById('composerDst');
+  dst.value += '\n\n---\n*Merged from: Meeting Notes*\n\n' + src.value;
+  src.value = '# Meeting Notes\n\n*Merged into [[Auth System Rewrite]]*';
+  showToast('Merged! Source content moved to target.', 'success');
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSON LOAD / VERIFY
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function loadLesson(idx) {
+  currentLesson=idx;
+  const l=lessons[idx];
+  document.getElementById('lessonTitle').innerHTML=`${l.icon} ${l.title}`;
+  document.getElementById('lessonDesc').innerHTML=l.desc;
+  document.getElementById('taskText').innerHTML=l.task;
+  document.getElementById('taskIcon').textContent=completedLessons.has(l.id)?'\u2705':'\u270D\uFE0F';
+  document.getElementById('currentFileName').textContent=l.title+' Notes';
+  document.getElementById('editor').value=l.starter;
+  document.getElementById('resultArea').innerHTML='';
+  document.getElementById('btnVerify').style.display='inline-block';
+  document.getElementById('btnReset').style.display='inline-block';
+  document.getElementById('btnNext').style.display=completedLessons.has(l.id)?'inline-block':'none';
+  // Reset demo area padding
+  const demoArea = document.getElementById('demoArea');
+  demoArea.style.padding='20px 24px';
+  demoArea.style.position='';
+  renderDemo(l.demoType);
+  buildLessonList();
+  document.getElementById('editor').focus();
+}
+function verifyLesson() {
+  if (currentLesson===null) return;
+  const l=lessons[currentLesson];
+  const text=document.getElementById('editor').value;
+  const result=l.verify(text);
+  const area=document.getElementById('resultArea');
+  if(result.pass){
+    area.innerHTML=`<span class="result-badge pass">\u2713 ${result.msg}</span>`;
+    completedLessons.add(l.id);
+    document.getElementById('taskIcon').textContent='\u2705';
+    document.getElementById('btnNext').style.display='inline-block';
+    showToast('Lesson completed!','success');
+  } else {
+    area.innerHTML=`<span class="result-badge fail">\u2717 ${result.msg}</span>`;
+  }
+  buildLessonList();
+}
+function resetLesson() {
+  if(currentLesson===null)return;
+  document.getElementById('editor').value=lessons[currentLesson].starter;
+  document.getElementById('resultArea').innerHTML='';
+  const demoArea=document.getElementById('demoArea');
+  demoArea.style.padding='20px 24px';demoArea.style.position='';
+  renderDemo(lessons[currentLesson].demoType);
+}
+function nextLesson() {
+  if(currentLesson!==null&&currentLesson<lessons.length-1)loadLesson(currentLesson+1);
+  else showToast("Level 4 complete! You know all the core plugins.","success");
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// TOAST + KEYBOARD
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),2500)}
+
+document.addEventListener('keydown', e => {
+  // Close modals on Escape
+  if (e.key==='Escape') { hideSwitcher(); hidePalette(); }
+  // Cmd+O â Quick Switcher
+  if (e.metaKey&&e.key==='o') { e.preventDefault(); showSwitcher(); }
+  // Cmd+P â Command Palette
+  if (e.metaKey&&e.key==='p') { e.preventDefault(); showPalette(); }
+  // Tab in editor
+  if (e.key==='Tab'&&document.activeElement.id==='editor') {
+    e.preventDefault();
+    const ed=document.getElementById('editor'),s=ed.selectionStart;
+    ed.value=ed.value.substring(0,s)+'  '+ed.value.substring(ed.selectionEnd);
+    ed.selectionStart=ed.selectionEnd=s+2;
+  }
+});
+
+// Close modals on overlay click
+document.getElementById('switcherModal').addEventListener('click', e => { if(e.target.classList.contains('modal-overlay'))hideSwitcher() });
+document.getElementById('paletteModal').addEventListener('click', e => { if(e.target.classList.contains('modal-overlay'))hidePalette() });
+
+// Update outline on editor input for outline lesson
+document.getElementById('editor').addEventListener('input', () => {
+  if (currentLesson!==null && lessons[currentLesson].demoType==='outline') updateOutline();
+  if (currentLesson!==null && lessons[currentLesson].demoType==='slides') renderSlides();
+  const text=document.getElementById('editor').value;
+  const words=text.trim()?text.trim().split(/\s+/).length:0;
+  document.getElementById('wordCount').textContent=words+' words';
+});
+
+buildLessonList();
+loadLesson(0);
+</script>
+</body>
+</html>

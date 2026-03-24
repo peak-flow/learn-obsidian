@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 3 â Organization Systems</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;
+    --bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;
+    --text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;
+    --yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;
+    --pink:#f5c2e7;--border:#313244;--sidebar-width:280px;--right-panel-width:260px;
+  }
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--teal)}
+  .main{display:flex;flex:1;overflow:hidden}
+
+  /* Sidebar */
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--teal);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease;width:0%}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+  .sidebar-tabs{display:flex;border-bottom:1px solid var(--border)}
+  .sidebar-tab{flex:1;padding:8px;text-align:center;font-size:11px;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:.3px}
+  .sidebar-tab:hover{color:var(--text-secondary);background:var(--bg-hover)}
+  .sidebar-tab.active{color:var(--teal);border-bottom-color:var(--teal)}
+  .sidebar-panel{flex:1;overflow-y:auto;padding:8px;display:none}
+  .sidebar-panel.active{display:block}
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--teal)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;transition:all .15s}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+  .vault-file{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s}
+  .vault-file:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .vault-file.active{background:var(--bg-active);color:var(--teal)}
+  .vault-file .file-icon{font-size:14px;flex-shrink:0;width:18px;text-align:center}
+  .vault-folder{padding:6px 10px;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.3px;margin-top:8px}
+
+  /* Content */
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .kbd{display:inline-block;background:var(--bg-active);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--yellow)}
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .instructions-bar .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .instructions-bar .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--teal);color:var(--bg-tertiary)}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Editor */
+  .editor-area{flex:1;display:flex;overflow:hidden}
+  .editor-pane,.preview-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane{border-right:1px solid var(--border)}
+  .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .pane-tab .icon{font-size:14px}.pane-tab.edit-tab .icon{color:var(--blue)}.pane-tab.preview-tab .icon{color:var(--green)}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+  .preview-content{flex:1;background:#1a1a2e;padding:20px 28px;overflow-y:auto;font-size:15px;line-height:1.7}
+
+  /* Right panel */
+  .right-panel{width:var(--right-panel-width);background:var(--bg-secondary);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+  .right-panel-tabs{display:flex;border-bottom:1px solid var(--border)}
+  .right-panel-tab{flex:1;padding:8px 4px;text-align:center;font-size:10px;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:.3px}
+  .right-panel-tab:hover{color:var(--text-secondary)}.right-panel-tab.active{color:var(--teal);border-bottom-color:var(--teal)}
+  .right-panel-content{flex:1;overflow-y:auto;padding:12px}
+  .right-panel-content.hidden{display:none}
+  .section-label{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+  .section-label:first-child{margin-top:0}
+
+  /* Properties panel */
+  .prop-row{display:flex;align-items:center;padding:5px 0;border-bottom:1px solid rgba(49,50,68,.5);font-size:12px}
+  .prop-key{color:var(--blue);font-weight:600;width:80px;flex-shrink:0}
+  .prop-value{color:var(--text-secondary);flex:1;word-break:break-word}
+  .prop-type{font-size:10px;color:var(--text-muted);background:var(--bg-active);padding:1px 5px;border-radius:4px;margin-left:6px;flex-shrink:0}
+  .prop-tag{color:var(--teal);background:rgba(148,226,213,.08);padding:1px 6px;border-radius:4px;font-size:12px;margin:1px}
+  .prop-empty{font-size:12px;color:var(--text-muted);padding:8px 0;font-style:italic}
+
+  /* Frontmatter rendering in preview */
+  .frontmatter-block{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin-bottom:20px}
+  .frontmatter-block .fm-header{font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .frontmatter-block .fm-row{display:flex;padding:3px 0;font-size:13px}
+  .frontmatter-block .fm-key{color:var(--blue);font-weight:600;min-width:90px}
+  .frontmatter-block .fm-val{color:var(--text-secondary)}
+  .frontmatter-block .fm-tag{color:var(--teal);background:rgba(148,226,213,.1);padding:0 6px;border-radius:4px;margin:0 2px}
+  .frontmatter-block .fm-date{color:var(--yellow)}
+  .frontmatter-block .fm-bool-true{color:var(--green)}
+  .frontmatter-block .fm-bool-false{color:var(--red)}
+  .frontmatter-block .fm-list-item{color:var(--text-secondary);margin-left:16px}
+  .frontmatter-block .fm-list-item::before{content:"- ";color:var(--text-muted)}
+
+  /* Template highlight */
+  .template-var{color:var(--yellow);background:rgba(249,226,175,.1);padding:0 4px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px}
+
+  /* Wiki link */
+  .wiki-link{color:var(--accent);text-decoration:none;border-bottom:1px dashed var(--accent-dim);cursor:pointer;transition:all .15s}
+  .wiki-link:hover{border-bottom-style:solid}
+  .wiki-link.unresolved{color:var(--text-muted);border-bottom-color:var(--text-muted);opacity:.7}
+  .tag-render{color:var(--teal);background:rgba(148,226,213,.08);padding:1px 6px;border-radius:4px;font-size:13px}
+
+  /* Callout */
+  .callout{border-radius:8px;padding:12px 16px;margin:12px 0;border-left:4px solid}
+  .callout-title{font-weight:600;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .callout-content{font-size:14px}
+  .callout-note{background:rgba(137,180,250,.08);border-color:var(--blue)}.callout-note .callout-title{color:var(--blue)}
+  .callout-tip{background:rgba(148,226,213,.08);border-color:var(--teal)}.callout-tip .callout-title{color:var(--teal)}
+  .callout-warning{background:rgba(249,226,175,.08);border-color:var(--yellow)}.callout-warning .callout-title{color:var(--yellow)}
+  .callout-example{background:rgba(203,166,247,.08);border-color:var(--mauve)}.callout-example .callout-title{color:var(--mauve)}
+  .callout-info{background:rgba(137,180,250,.08);border-color:var(--blue)}.callout-info .callout-title{color:var(--blue)}
+
+  /* Markdown */
+  .preview-content h1{font-size:26px;font-weight:700;margin:0 0 16px;color:var(--text-primary);border-bottom:1px solid var(--border);padding-bottom:8px}
+  .preview-content h2{font-size:21px;font-weight:600;margin:20px 0 12px;color:var(--text-primary)}
+  .preview-content h3{font-size:17px;font-weight:600;margin:16px 0 8px;color:var(--text-primary)}
+  .preview-content p{margin:0 0 12px}.preview-content strong{color:var(--text-primary)}.preview-content em{color:var(--pink)}
+  .preview-content code{background:var(--bg-surface);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--peach)}
+  .preview-content pre{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:8px;padding:16px;margin:12px 0;overflow-x:auto}
+  .preview-content pre code{background:none;padding:0;font-size:13px;color:var(--text-primary)}
+  .preview-content ul,.preview-content ol{margin:0 0 12px;padding-left:24px}.preview-content li{margin:4px 0}
+  .preview-content blockquote{border-left:3px solid var(--accent);padding:8px 16px;margin:12px 0;background:rgba(180,190,254,.05);color:var(--text-secondary);border-radius:0 6px 6px 0}
+  .preview-content hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+  .preview-content table{border-collapse:collapse;width:100%;margin:12px 0}
+  .preview-content th,.preview-content td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:13px}
+  .preview-content th{background:var(--bg-surface);font-weight:600;color:var(--accent)}
+  .preview-content input[type="checkbox"]{margin-right:6px;accent-color:var(--teal);transform:scale(1.1)}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  .toast.info{background:rgba(137,180,250,.15);color:var(--blue);border:1px solid rgba(137,180,250,.3)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div>
+  <a href="index.html" class="back-btn">← All Levels</a>
+  <div class="titlebar-text"><span>Obsidian</span> &mdash; Level 3: Organization Systems &mdash; Interactive Tutorial</div>
+  <div style="width:52px"></div>
+</div>
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>Explorer</h2>
+      <span class="level-badge">Level 3 &mdash; Organization</span>
+    </div>
+    <div class="sidebar-progress">
+      <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0 / 13 completed</div>
+    </div>
+    <div class="sidebar-tabs">
+      <div class="sidebar-tab active" onclick="switchSidebarTab('lessons')">Lessons</div>
+      <div class="sidebar-tab" onclick="switchSidebarTab('vault')">Vault</div>
+    </div>
+    <div class="sidebar-panel active" id="panelLessons"></div>
+    <div class="sidebar-panel" id="panelVault"></div>
+  </div>
+  <div class="content">
+    <div class="lesson-header">
+      <h1 id="lessonTitle">Welcome to Level 3</h1>
+      <p id="lessonDesc">Organization systems: folders, MOCs, properties, daily notes, and finding what works for your brain.</p>
+    </div>
+    <div class="instructions-bar">
+      <span id="taskIcon">&#9997;&#65039;</span>
+      <span class="task-text" id="taskText">Pick a lesson to begin.</span>
+      <span id="resultArea"></span>
+      <button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button>
+      <button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button>
+      <button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button>
+    </div>
+    <div class="editor-area">
+      <div class="editor-pane">
+        <div class="pane-tab edit-tab"><span class="icon">&#9998;</span> Editing &mdash; <span id="currentFileName" style="color:var(--teal)">untitled</span></div>
+        <textarea class="editor-textarea" id="editor" placeholder="Start typing..." spellcheck="false"></textarea>
+      </div>
+      <div class="preview-pane">
+        <div class="pane-tab preview-tab"><span class="icon">&#9673;</span> Reading View</div>
+        <div class="preview-content" id="preview"></div>
+      </div>
+    </div>
+  </div>
+  <div class="right-panel">
+    <div class="right-panel-tabs">
+      <div class="right-panel-tab active" onclick="switchRightTab('properties')">Properties</div>
+      <div class="right-panel-tab" onclick="switchRightTab('outline')">Outline</div>
+      <div class="right-panel-tab" onclick="switchRightTab('links')">Links</div>
+    </div>
+    <div class="right-panel-content" id="rpProperties"></div>
+    <div class="right-panel-content hidden" id="rpOutline"></div>
+    <div class="right-panel-content hidden" id="rpLinks"></div>
+  </div>
+</div>
+<div class="statusbar">
+  <div id="wordCount">0 words</div>
+  <div id="propCount" style="color:var(--blue)">0 properties</div>
+  <div id="linkCount" style="color:var(--accent)">0 links</div>
+  <div style="flex:1"></div>
+  <div>Live Preview</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// VAULT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const vaultNotes = {
+  "Home": { folder: "root", content: `---\ntags:\n  - hub\n  - index\ntype: moc\n---\n# Home\n\nWelcome to my vault. This is the starting point.\n\n## Maps of Content\n- [[Projects MOC]] â All projects\n- [[Learning MOC]] â What I'm studying\n- [[Work MOC]] â Work notes\n\n## Quick Links\n- [[Daily Note 2026-03-24|Today's Note]]\n- [[Templates]] â Note templates\n` },
+  "Projects MOC": { folder: "root", content: `---\ntags:\n  - moc\n  - projects\ntype: moc\ncreated: 2026-03-01\n---\n# Projects MOC\n\nAll active and archived projects in one view.\n\n## Active\n- [[Obsidian Vault Setup]] #status/active\n- [[Recipe App]] #status/active\n\n## Someday\n- [[AI Agent System]] #status/someday\n\n## Archived\n- Old completed projects go here\n` },
+  "Learning MOC": { folder: "root", content: `---\ntags:\n  - moc\n  - learning\ntype: moc\ncreated: 2026-03-10\n---\n# Learning MOC\n\nEverything I'm learning, organized by topic.\n\n## Programming\n- [[Obsidian Vault Setup]] â Learning Obsidian\n\n## Reading\n- [[Book Notes]] â Book summaries\n\n## Courses\n- Placeholder for course notes\n` },
+  "Work MOC": { folder: "work", content: `---\ntags:\n  - moc\n  - work\ntype: moc\ncreated: 2026-03-05\n---\n# Work MOC\n\n## Current Sprint\n- [[Meeting Notes 03-24]] â Latest standup\n\n## Processes\n- Deployment checklists\n- Code review guidelines\n` },
+  "Obsidian Vault Setup": { folder: "projects", content: `---\ntags:\n  - obsidian\n  - setup\ntype: project\nstatus: active\ncreated: 2026-03-20\npriority: high\n---\n# Obsidian Vault Setup\n\nProject to get my vault fully organized.\n\n## Goals\n- Learn core features (Levels 1-3)\n- Set up templates\n- Establish folder structure\n\n## Progress\n- [x] Level 1 completed\n- [x] Level 2 completed\n- [ ] Level 3 in progress\n` },
+  "Recipe App": { folder: "projects", content: `---\ntags:\n  - project\n  - cooking\ntype: project\nstatus: active\ncreated: 2026-02-15\n---\n# Recipe App\n\nBuilding a personal recipe collection app.\n\n## Stack\n- Frontend: React\n- Backend: Node.js\n- Database: SQLite\n` },
+  "Meeting Notes 03-24": { folder: "work", content: `---\ntags:\n  - work\n  - meeting\ntype: meeting\ndate: 2026-03-24\nattendees:\n  - Dave\n  - Team\n---\n# Meeting Notes â March 24\n\n## Agenda\n- Sprint review\n- [[Projects MOC|Project updates]]\n\n## Action Items\n- [ ] Update documentation\n- [ ] Review PRs\n` },
+  "Daily Note 2026-03-24": { folder: "daily", content: `---\ntags:\n  - daily\n  - journal\ntype: daily\ndate: 2026-03-24\nmood: productive\nenergy: high\n---\n# Tuesday, March 24, 2026\n\n## Morning Routine\n- [x] Coffee\n- [x] Review yesterday's notes\n- [ ] Plan today\n\n## Tasks\n- [ ] Work on [[Obsidian Vault Setup]]\n- [ ] Attend [[Meeting Notes 03-24|standup]]\n\n## Journal\nLearning about organization systems today.\n\n## Gratitude\n- \n` },
+  "Templates": { folder: "templates", content: `# Templates\n\nNote templates for consistent structure.\n\n## Available Templates\n- [[Daily Template]] â For daily notes\n- [[Project Template]] â For new projects\n- [[Meeting Template]] â For meeting notes\n` },
+  "Daily Template": { folder: "templates", content: `---\ntags:\n  - daily\n  - journal\ntype: daily\ndate: {{date}}\nmood: \nenergy: \n---\n# {{date:dddd, MMMM D, YYYY}}\n\n## Morning Routine\n- [ ] Coffee\n- [ ] Review yesterday's notes\n- [ ] Plan today\n\n## Tasks\n- [ ] \n\n## Journal\n\n\n## Gratitude\n- \n` },
+  "Project Template": { folder: "templates", content: `---\ntags:\n  - project\ntype: project\nstatus: active\ncreated: {{date}}\npriority: medium\n---\n# {{title}}\n\n## Overview\nWhat is this project about?\n\n## Goals\n- [ ] Goal 1\n- [ ] Goal 2\n\n## Tasks\n- [ ] Task 1\n\n## Notes\n\n\n## Related\n- [[Projects MOC]]\n` },
+  "Meeting Template": { folder: "templates", content: `---\ntags:\n  - work\n  - meeting\ntype: meeting\ndate: {{date}}\nattendees:\n  - \n---\n# Meeting â {{date}}\n\n## Agenda\n- \n\n## Discussion\n\n\n## Action Items\n- [ ] \n\n## Decisions\n- \n` },
+  "Book Notes": { folder: "reference", content: `---\ntags:\n  - books\n  - reading\ntype: reference\n---\n# Book Notes\n\n## Currently Reading\n- Building a Second Brain â Tiago Forte\n\n## Finished\n- How to Take Smart Notes â Sonke Ahrens\n\n## Want to Read\n- Digital Minimalism â Cal Newport\n` },
+  "AI Agent System": { folder: "projects", content: `---\ntags:\n  - project\n  - ai\ntype: project\nstatus: someday\ncreated: 2026-01-15\n---\n# AI Agent System\n\nFuture project: build an AI agent that manages tasks.\n\n## Ideas\n- Natural language task input\n- Calendar integration\n- Priority suggestions\n` }
+};
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSONS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const lessons = [
+  // 3.1 Folders
+  {
+    section: "3.1 Folder Strategy",
+    id: "folder-vs-flat",
+    title: "Folders vs Flat",
+    desc: 'Two schools of thought: <strong>Folder-heavy</strong> (traditional hierarchy like your file system) vs <strong>Flat + links</strong> (all notes in one folder, connected only by links). Most people end up with a <strong>hybrid</strong>: broad folders + heavy linking.',
+    task: 'Write a note documenting a folder structure. Include at least 4 folders with descriptions of what goes in each.',
+    activeNote: "Home",
+    starter: `# My Vault Structure\n\n## Folder Strategy: Hybrid\nBroad folders for note *type*, links for *relationships*.\n\n## Folders\n\n### daily/\nDaily notes, one per day. Auto-created by Daily Notes plugin.\n\n### projects/\nActive and archived project notes. Each project is one note.\n\n### work/\nWork-specific: meetings, processes, documentation.\n\n### reference/\nLong-lived reference material: book notes, guides, cheatsheets.\n\n### templates/\nNote templates. Never edited directly â inserted via Templater.\n\n## Why Not More Folders?\nFolders force a note into ONE category. Links let a note belong to many contexts.\nA meeting note about a project could go in work/ OR projects/ â with links, it doesn't matter.\n`,
+    verify: (text) => {
+      const folders = text.match(/###?\s+\w+\//gm) || [];
+      const hasDesc = text.split('\n').filter(l => l.trim().length > 20 && !l.startsWith('#')).length >= 4;
+      if (folders.length >= 4 && hasDesc) return { pass: true, msg: `${folders.length} folders documented! Great vault blueprint.` };
+      return { pass: false, msg: `Need 4+ folder headings (like ### daily/) with descriptions. Found ${folders.length} folders.` };
+    }
+  },
+  {
+    section: "3.1 Folder Strategy",
+    id: "when-folders",
+    title: "When Folders Help",
+    desc: 'Folders work best for: <strong>note types</strong> (daily, templates, attachments), <strong>access control</strong> (private vs shared), and <strong>tool requirements</strong> (Templater needs a template folder). They fail when you use them for <em>topics</em> â that\'s what links and MOCs are for.',
+    task: 'Create a comparison table: when to use folders vs when to use links/MOCs. At least 4 rows.',
+    activeNote: "Home",
+    starter: `# Folders vs Links â When to Use Which\n\n| Scenario | Use Folder | Use Link/MOC | Why |\n|----------|-----------|-------------|-----|\n| Daily notes | Yes â daily/ | Also MOC | Consistent location, auto-created by plugin |\n| Templates | Yes â templates/ | No | Templater plugin requires a designated folder |\n| Meeting about a project | No | Yes â link from both Work MOC and Projects MOC | Meeting relates to multiple contexts |\n| Attachments/images | Yes â attachments/ | No | Keep binary files organized, out of note folders |\n| Topic collection (e.g., "AI") | No | Yes â create AI MOC | A note about AI could relate to work, personal, and learning |\n| Private notes | Yes â personal/ | Maybe | Folder-level access if sharing vault |\n`,
+    verify: (text) => {
+      const rows = text.split('\n').filter(l => l.trim().startsWith('|') && l.trim().endsWith('|'));
+      const dataRows = rows.filter(r => /[a-zA-Z]/.test(r) && !/^[\s|:-]+$/.test(r.replace(/\|/g,'')));
+      if (dataRows.length >= 5) return { pass: true, msg: `${dataRows.length - 1} comparison rows. Solid decision framework!` };
+      return { pass: false, msg: `Need header + 4 data rows. Found ${Math.max(0, dataRows.length - 1)} data rows.` };
+    }
+  },
+
+  // 3.2 MOCs
+  {
+    section: "3.2 Maps of Content",
+    id: "what-is-moc",
+    title: "What is a MOC",
+    desc: 'A <strong>Map of Content</strong> (MOC) is just a note that links to other related notes â a curated index. Unlike folders, a note can appear in <em>multiple</em> MOCs. Your Home note is a MOC of MOCs. Check the Vault tab to see existing MOCs.',
+    task: 'Create a MOC for a topic of your choice. Include at least 5 links organized under headings, with brief descriptions.',
+    activeNote: "Projects MOC",
+    starter: `---\ntags:\n  - moc\n  - projects\ntype: moc\ncreated: 2026-03-01\n---\n# Projects MOC\n\nAll my projects in one view. This note doesn't *contain* projects â it *links* to them.\n\n## Active\n- [[Obsidian Vault Setup]] â Learning and configuring Obsidian #status/active\n- [[Recipe App]] â Personal recipe collection app #status/active\n\n## On Hold\n- Waiting for dependencies or time\n\n## Someday\n- [[AI Agent System]] â Future AI task manager #status/someday\n\n## Archived\n- Completed or abandoned projects move here\n\n## Why This MOC Exists\nOne place to see all projects regardless of which folder they're in.\nMeetings, daily notes, and other MOCs all link to these same project notes.\n`,
+    verify: (text) => {
+      const links = text.match(/\[\[([^\]]+)\]\]/g) || [];
+      const headings = text.match(/^##\s+.+/gm) || [];
+      if (links.length >= 5 && headings.length >= 3) return { pass: true, msg: `MOC with ${links.length} links across ${headings.length} sections. This is how you navigate a big vault!` };
+      const missing = [];
+      if (links.length < 5) missing.push(`5+ links (have ${links.length})`);
+      if (headings.length < 3) missing.push(`3+ headings (have ${headings.length})`);
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  },
+  {
+    section: "3.2 Maps of Content",
+    id: "moc-vs-folder",
+    title: "MOC vs Folder",
+    desc: 'A folder is rigid: one note, one location. A MOC is flexible: one note can appear in 5 different MOCs. The <strong>same note</strong> â "Obsidian Vault Setup" â appears in both Projects MOC and Learning MOC because it\'s both a project AND a learning activity.',
+    task: 'Create a new MOC that includes at least 2 notes already present in another MOC. Show how one note serves multiple contexts.',
+    activeNote: "Learning MOC",
+    starter: `---\ntags:\n  - moc\n  - learning\ntype: moc\ncreated: 2026-03-10\n---\n# Learning MOC\n\nEverything I'm studying.\n\n## Currently Learning\n- [[Obsidian Vault Setup]] â Also in [[Projects MOC]]! Same note, two contexts.\n- [[Book Notes]] â Reading summaries\n\n## Topics to Explore\n- [[AI Agent System]] â Also in [[Projects MOC]] as a someday project\n- Local LLM deployment\n- RAG architecture\n\n## Courses\n- Placeholder for course notes\n\n## Why This Works\n"Obsidian Vault Setup" is in:\n1. **Projects MOC** â because it's a project\n2. **Learning MOC** â because I'm learning from it\n3. **Daily notes** â because I work on it daily\n\nNo folder can do this. MOCs can.\n`,
+    verify: (text) => {
+      const links = text.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+      const names = links.map(l => l.match(/\[\[([^\]|]+)/)[1].trim());
+      const inOtherMoc = names.filter(n => {
+        for (const [key, note] of Object.entries(vaultNotes)) {
+          if (key === 'Learning MOC') continue;
+          if (note.content.includes(`[[${n}]]`) || note.content.includes(`[[${n}|`)) return true;
+        }
+        return false;
+      });
+      if (inOtherMoc.length >= 2) return { pass: true, msg: `${inOtherMoc.length} shared notes: ${[...new Set(inOtherMoc)].join(', ')}. One note, many contexts!` };
+      return { pass: false, msg: `Need 2+ notes that also appear in another MOC. Found ${inOtherMoc.length}. Try linking to notes from Projects MOC.` };
+    }
+  },
+  {
+    section: "3.2 Maps of Content",
+    id: "home-note",
+    title: "Home Note / Dashboard",
+    desc: 'A <strong>Home note</strong> is your vault\'s front page â a MOC of MOCs. It links to your main MOCs, frequently used notes, and current priorities. Many people set it as the default note that opens with the vault.',
+    task: 'Build a home note with links to at least 3 MOCs and a "current focus" section.',
+    activeNote: "Home",
+    starter: `---\ntags:\n  - hub\n  - index\ntype: moc\n---\n# Home\n\nWelcome to my vault.\n\n## Maps of Content\n- [[Projects MOC]] â All projects, active and archived\n- [[Learning MOC]] â Studies and courses\n- [[Work MOC]] â Meetings, processes, work notes\n\n## Current Focus\n- [[Obsidian Vault Setup]] â Getting organized (Level 3)\n- [[Meeting Notes 03-24|Today's meeting]] â Sprint review\n\n## Quick Capture\nDrop random thoughts here, then file them into the right MOC later.\n- \n\n## Recent Daily Notes\n- [[Daily Note 2026-03-24|2026-03-24]]\n`,
+    verify: (text) => {
+      const mocLinks = ['Projects MOC', 'Learning MOC', 'Work MOC'];
+      const foundMocs = mocLinks.filter(m => text.includes(`[[${m}`));
+      const hasFocus = /focus|current|now|priority/i.test(text);
+      if (foundMocs.length >= 3 && hasFocus) return { pass: true, msg: `Home note with ${foundMocs.length} MOCs + current focus. This is your vault's front page!` };
+      const missing = [];
+      if (foundMocs.length < 3) missing.push(`links to 3 MOCs (have ${foundMocs.length})`);
+      if (!hasFocus) missing.push('a "current focus" section');
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  },
+
+  // 3.3 Properties
+  {
+    section: "3.3 Properties (Frontmatter)",
+    id: "frontmatter-basics",
+    title: "YAML Frontmatter",
+    desc: 'Properties live in a <code>---</code> block at the very top of a note. They\'re YAML key-value pairs. Obsidian reads them as structured metadata. Check the <strong>Properties</strong> tab on the right to see parsed properties!',
+    task: 'Add a frontmatter block with at least 4 different properties. Must include <code>tags</code> and <code>type</code>.',
+    activeNote: "Obsidian Vault Setup",
+    starter: `---\ntags:\n  - obsidian\n  - setup\n  - learning\ntype: project\nstatus: active\ncreated: 2026-03-20\npriority: high\n---\n# Obsidian Vault Setup\n\nProject to get my vault fully organized.\n\n## Goals\n- Learn core features (Levels 1-3)\n- Set up templates\n- Establish folder structure\n\n## Progress\n- [x] Level 1 completed\n- [x] Level 2 completed\n- [ ] Level 3 in progress\n`,
+    verify: (text) => {
+      const fm = parseFrontmatter(text);
+      if (!fm) return { pass: false, msg: "No frontmatter found. Start with --- on line 1, add properties, end with ---" };
+      const keys = Object.keys(fm);
+      const hasTags = !!fm.tags;
+      const hasType = !!fm.type;
+      if (keys.length >= 4 && hasTags && hasType) return { pass: true, msg: `${keys.length} properties: ${keys.join(', ')}. Check the Properties tab!` };
+      const missing = [];
+      if (!hasTags) missing.push('tags');
+      if (!hasType) missing.push('type');
+      if (keys.length < 4) missing.push(`4+ properties (have ${keys.length})`);
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  },
+  {
+    section: "3.3 Properties (Frontmatter)",
+    id: "property-types",
+    title: "Property Types",
+    desc: 'Properties support: <strong>text</strong> (<code>type: project</code>), <strong>lists</strong> (<code>tags: [a, b]</code> or indented <code>- items</code>), <strong>dates</strong> (<code>created: 2026-03-24</code>), <strong>numbers</strong> (<code>priority: 1</code>), and <strong>booleans</strong> (<code>published: true</code>).',
+    task: 'Create frontmatter with at least 5 properties covering at least 4 different types (text, list, date, number, or boolean).',
+    activeNote: "Recipe App",
+    starter: `---\ntags:\n  - project\n  - cooking\n  - react\ntype: project\nstatus: active\ncreated: 2026-02-15\npriority: 2\nestimated_hours: 40\npublished: false\nrelated:\n  - Obsidian Vault Setup\n  - AI Agent System\n---\n# Recipe App\n\nBuilding a personal recipe collection app.\n\nNotice the Properties tab on the right â each property type is detected:\n- **text**: type, status\n- **list**: tags, related\n- **date**: created\n- **number**: priority, estimated_hours\n- **boolean**: published\n\n## Stack\n- Frontend: React\n- Backend: Node.js\n- Database: SQLite\n`,
+    verify: (text) => {
+      const fm = parseFrontmatter(text);
+      if (!fm) return { pass: false, msg: "No frontmatter block found." };
+      const keys = Object.keys(fm);
+      const types = new Set();
+      for (const [k, v] of Object.entries(fm)) {
+        if (Array.isArray(v)) types.add('list');
+        else if (typeof v === 'boolean') types.add('boolean');
+        else if (typeof v === 'number') types.add('number');
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) types.add('date');
+        else types.add('text');
+      }
+      if (keys.length >= 5 && types.size >= 4) return { pass: true, msg: `${keys.length} properties, ${types.size} types: ${[...types].join(', ')}!` };
+      return { pass: false, msg: `Need 5+ properties covering 4+ types. Have ${keys.length} properties, ${types.size} types (${[...types].join(', ')}).` };
+    }
+  },
+  {
+    section: "3.3 Properties (Frontmatter)",
+    id: "aliases-css",
+    title: "Special Properties",
+    desc: 'Three built-in properties: <code>tags</code> (categorization, shows in tag pane), <code>aliases</code> (alternative names â the note shows up when you search for any alias), <code>cssclasses</code> (apply custom CSS to this note only).',
+    task: 'Add <code>aliases</code> with at least 2 alternative names, plus <code>tags</code> and <code>cssclasses</code>.',
+    activeNote: "Meeting Notes 03-24",
+    starter: `---\ntags:\n  - work\n  - meeting\n  - sprint\ntype: meeting\ndate: 2026-03-24\naliases:\n  - March 24 Standup\n  - Sprint Review Meeting\n  - Monday Standup\ncssclasses:\n  - meeting-note\n  - wide-page\nattendees:\n  - Dave\n  - Team\n---\n# Meeting Notes â March 24\n\nWith **aliases**, searching "Sprint Review Meeting" or "Monday Standup"\nwill find this note even though the filename is "Meeting Notes 03-24".\n\nWith **cssclasses**, you can apply custom CSS that only affects\nnotes with this class â like wider margins or different heading colors.\n\n## Agenda\n- Sprint review\n- [[Projects MOC|Project updates]]\n\n## Action Items\n- [ ] Update documentation\n- [ ] Review PRs\n`,
+    verify: (text) => {
+      const fm = parseFrontmatter(text);
+      if (!fm) return { pass: false, msg: "No frontmatter." };
+      const hasAliases = Array.isArray(fm.aliases) && fm.aliases.length >= 2;
+      const hasTags = !!fm.tags;
+      const hasCss = !!fm.cssclasses;
+      if (hasAliases && hasTags && hasCss) return { pass: true, msg: `Aliases: ${fm.aliases.join(', ')}. This note is now findable by ${fm.aliases.length + 1} different names!` };
+      const missing = [];
+      if (!hasAliases) missing.push('aliases (list with 2+ items)');
+      if (!hasTags) missing.push('tags');
+      if (!hasCss) missing.push('cssclasses');
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  },
+
+  // 3.4 Daily Notes
+  {
+    section: "3.4 Daily Notes",
+    id: "daily-setup",
+    title: "Daily Notes Setup",
+    desc: 'Daily Notes creates one note per day, auto-named with the date. Enable in Settings > Core Plugins > Daily Notes. Configure: <strong>date format</strong> (e.g., YYYY-MM-DD), <strong>folder</strong> (e.g., daily/), and <strong>template</strong> to auto-fill structure.',
+    task: 'Write a daily note with frontmatter (date, mood, energy), tasks section, journal section, and links to other notes.',
+    activeNote: "Daily Note 2026-03-24",
+    starter: `---\ntags:\n  - daily\n  - journal\ntype: daily\ndate: 2026-03-24\nmood: productive\nenergy: high\nweather: sunny\n---\n# Tuesday, March 24, 2026\n\n## Morning Routine\n- [x] Coffee\n- [x] Review yesterday's notes\n- [x] Plan today\n\n## Tasks\n- [x] Work on [[Obsidian Vault Setup]]\n- [ ] Attend [[Meeting Notes 03-24|standup]]\n- [ ] Review [[Projects MOC]] for updates\n- [ ] Read chapter of [[Book Notes|current book]]\n\n## Journal\nSpent the morning learning about MOCs and frontmatter.\nThe organization layer of Obsidian is clicking now.\n\n## Gratitude\n- Learning new tools that make thinking easier\n- Good coffee\n\n## End of Day Review\n- What went well:\n- What to improve:\n`,
+    verify: (text) => {
+      const fm = parseFrontmatter(text);
+      const hasFm = fm && fm.date;
+      const hasTasks = /- \[[ x]\]/.test(text);
+      const hasJournal = /journal/i.test(text);
+      const links = text.match(/\[\[/g) || [];
+      if (hasFm && hasTasks && hasJournal && links.length >= 2) return { pass: true, msg: `Daily note with metadata, ${links.length} links, tasks, and journal. A solid daily practice!` };
+      const missing = [];
+      if (!hasFm) missing.push('frontmatter with date');
+      if (!hasTasks) missing.push('task checkboxes');
+      if (!hasJournal) missing.push('journal section');
+      if (links.length < 2) missing.push('2+ wiki links');
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  },
+  {
+    section: "3.4 Daily Notes",
+    id: "daily-template",
+    title: "Daily Note Template",
+    desc: 'Templates pre-fill structure when a note is created. <code>{{date}}</code> gets replaced with today\'s date, <code>{{date:format}}</code> uses a custom format (e.g., <code>dddd, MMMM D, YYYY</code> = "Tuesday, March 24, 2026"). <code>{{title}}</code> inserts the note name.',
+    task: 'Create a daily note template with at least 3 template variables ({{date}}, {{date:format}}, {{title}}) and 4+ sections.',
+    activeNote: "Daily Template",
+    starter: `---\ntags:\n  - daily\n  - journal\ntype: daily\ndate: {{date}}\nmood: \nenergy: \n---\n# {{date:dddd, MMMM D, YYYY}}\n\n> Created from Daily Template for {{title}}\n\n## Morning Routine\n- [ ] Coffee\n- [ ] Review yesterday's notes\n- [ ] Plan today\n\n## Tasks\n- [ ] \n\n## Journal\n\n\n## Gratitude\n- \n\n## End of Day\n- What went well:\n- Tomorrow's priority:\n`,
+    verify: (text) => {
+      const vars = text.match(/\{\{[^}]+\}\}/g) || [];
+      const uniqueVars = new Set(vars.map(v => v.replace(/\{\{|\}\}/g, '').split(':')[0].trim()));
+      const sections = text.match(/^##\s+.+/gm) || [];
+      if (uniqueVars.size >= 2 && sections.length >= 4) return { pass: true, msg: `Template with ${uniqueVars.size} variables (${[...uniqueVars].join(', ')}) and ${sections.length} sections. Ready for daily use!` };
+      return { pass: false, msg: `Need 2+ template variables ({{date}}, {{title}}) and 4+ sections. Have ${uniqueVars.size} vars, ${sections.length} sections.` };
+    }
+  },
+  {
+    section: "3.4 Daily Notes",
+    id: "project-template",
+    title: "Project Template",
+    desc: 'Templates aren\'t just for daily notes. A <strong>project template</strong> gives every new project the same structure: metadata, goals, tasks, related links. With Templater plugin, you can prompt for input on creation.',
+    task: 'Create a project template with frontmatter (tags, type, status, created, priority) and structured sections.',
+    activeNote: "Project Template",
+    starter: `---\ntags:\n  - project\ntype: project\nstatus: active\ncreated: {{date}}\npriority: medium\ndue: \n---\n# {{title}}\n\n## Overview\nBrief description of the project.\n\n## Goals\n- [ ] Goal 1\n- [ ] Goal 2\n- [ ] Goal 3\n\n## Tasks\n### Phase 1\n- [ ] Task\n\n### Phase 2\n- [ ] Task\n\n## Resources\n- Links and references\n\n## Notes\nOngoing notes and decisions.\n\n## Related\n- [[Projects MOC]] â Parent MOC\n`,
+    verify: (text) => {
+      const fm = parseFrontmatter(text);
+      const hasStatus = fm && fm.status;
+      const hasPriority = fm && (fm.priority !== undefined);
+      const hasVars = /\{\{(date|title)/.test(text);
+      const sections = text.match(/^##\s+.+/gm) || [];
+      if (hasStatus && hasPriority && hasVars && sections.length >= 4) return { pass: true, msg: `Project template: ${sections.length} sections, frontmatter with status/priority. Every new project starts organized!` };
+      const missing = [];
+      if (!hasStatus) missing.push('status in frontmatter');
+      if (!hasPriority) missing.push('priority in frontmatter');
+      if (!hasVars) missing.push('template variables ({{date}} or {{title}})');
+      if (sections.length < 4) missing.push(`4+ sections (have ${sections.length})`);
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  },
+  {
+    section: "3.4 Daily Notes",
+    id: "daily-as-inbox",
+    title: "Daily Notes as Inbox",
+    desc: 'The most powerful daily note pattern: use it as an <strong>inbox</strong>. Capture everything in today\'s daily note â tasks, ideas, links, quotes â then at end of day, file items into proper notes and MOCs. This removes the "where does this go?" friction.',
+    task: 'Write a daily note that captures mixed content: tasks, a random idea, a link to file later, and a reflection. Include at least 2 links to other notes.',
+    activeNote: "Daily Note 2026-03-24",
+    starter: `---\ntags:\n  - daily\n  - journal\ntype: daily\ndate: 2026-03-24\nmood: focused\nenergy: high\n---\n# Tuesday, March 24, 2026\n\n## Inbox (Process at end of day)\n- Idea: what if the [[Recipe App]] had a meal planning feature? -> Move to project note\n- Found a great article on RAG architecture -> Save to [[Learning MOC]]\n- TODO: fix the deploy script -> Create task in [[Work MOC]]\n- Quote: "The best system is the one you actually use"\n\n## Tasks\n- [x] Level 3 organization lessons\n- [ ] Review [[Projects MOC]]\n- [ ] Process inbox items above\n\n## Journal\nThe inbox pattern is removing my friction. Instead of overthinking where\na note goes, I dump it here and sort later. Way more capture, less anxiety.\n\n## End of Day Processing\n- [ ] Move ideas to proper notes\n- [ ] File links into MOCs\n- [ ] Update project notes with new tasks\n`,
+    verify: (text) => {
+      const hasInbox = /inbox|capture|process/i.test(text);
+      const links = text.match(/\[\[/g) || [];
+      const hasTasks = (text.match(/- \[[ x]\]/g) || []).length >= 2;
+      const hasJournal = /journal|reflect/i.test(text);
+      if (hasInbox && links.length >= 2 && hasTasks && hasJournal) return { pass: true, msg: `Daily inbox with ${links.length} links. Capture now, organize later!` };
+      const missing = [];
+      if (!hasInbox) missing.push('an inbox/capture section');
+      if (links.length < 2) missing.push('2+ links');
+      if (!hasTasks) missing.push('tasks');
+      if (!hasJournal) missing.push('journal/reflection');
+      return { pass: false, msg: `Need: ${missing.join(', ')}` };
+    }
+  }
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// STATE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let currentLesson = null, completedLessons = new Set(), currentNote = null;
+try { const s = localStorage.getItem('obs-l3-progress'); if(s) completedLessons = new Set(JSON.parse(s)); } catch(e){}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// YAML PARSER (simple)
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function parseFrontmatter(text) {
+  const m = text.match(/^---\n([\s\S]*?)\n---/);
+  if (!m) return null;
+  const yaml = m[1];
+  const result = {};
+  let currentKey = null, currentList = null;
+  yaml.split('\n').forEach(line => {
+    const listItem = line.match(/^  - (.+)/);
+    if (listItem && currentKey) {
+      if (!currentList) { currentList = []; result[currentKey] = currentList; }
+      let val = listItem[1].trim();
+      if (val === 'true') val = true; else if (val === 'false') val = false;
+      else if (/^\d+$/.test(val)) val = parseInt(val);
+      currentList.push(val);
+      return;
+    }
+    const kv = line.match(/^(\w[\w_-]*):\s*(.*)/);
+    if (kv) {
+      currentKey = kv[1];
+      currentList = null;
+      let val = kv[2].trim();
+      if (val === '') return; // list follows or empty
+      if (val === 'true') val = true; else if (val === 'false') val = false;
+      else if (/^\d+$/.test(val)) val = parseInt(val);
+      else if (/^\[.*\]$/.test(val)) {
+        val = val.slice(1,-1).split(',').map(s => s.trim());
+        currentList = val;
+      }
+      result[currentKey] = val;
+    }
+  });
+  return result;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SIDEBAR
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function switchSidebarTab(t) {
+  document.querySelectorAll('.sidebar-tab').forEach((el,i) => el.classList.toggle('active', (i===0&&t==='lessons')||(i===1&&t==='vault')));
+  document.getElementById('panelLessons').classList.toggle('active', t==='lessons');
+  document.getElementById('panelVault').classList.toggle('active', t==='vault');
+}
+function buildLessonList() {
+  let html='', sec='';
+  lessons.forEach((l,i) => {
+    if (l.section!==sec) { sec=l.section; html+=`<div class="lesson-section-title">${sec}</div>`; }
+    html+=`<div class="lesson-item ${currentLesson===i?'active':''} ${completedLessons.has(l.id)?'completed':''}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?'\u2713':''}</div><span>${l.title}</span></div>`;
+  });
+  document.getElementById('panelLessons').innerHTML=html;
+  updateProgress();
+}
+function buildVaultTree() {
+  const folders = {};
+  Object.entries(vaultNotes).forEach(([name, data]) => {
+    if (!folders[data.folder]) folders[data.folder]=[];
+    folders[data.folder].push(name);
+  });
+  const order = ['root','daily','projects','work','reference','templates'];
+  let html='';
+  order.forEach(f => {
+    if (!folders[f]) return;
+    const label = f==='root' ? 'Vault Root' : f+'/';
+    html+=`<div class="vault-folder">${label}</div>`;
+    folders[f].forEach(name => {
+      html+=`<div class="vault-file ${currentNote===name?'active':''}" onclick="openVaultNote('${name.replace(/'/g,"\\'")}')"><span class="file-icon">\uD83D\uDCC4</span><span>${name}</span></div>`;
+    });
+  });
+  document.getElementById('panelVault').innerHTML=html;
+}
+function openVaultNote(name) {
+  if (!vaultNotes[name]) return;
+  currentNote=name;
+  document.getElementById('currentFileName').textContent=name;
+  document.getElementById('editor').value=vaultNotes[name].content;
+  updatePreview(); buildVaultTree();
+}
+function updateProgress() {
+  const t=lessons.length, d=completedLessons.size;
+  document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';
+  document.getElementById('progressText').textContent=`${d} / ${t} completed`;
+  localStorage.setItem('obs-l3-progress',JSON.stringify([...completedLessons]));
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// RIGHT PANEL
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function switchRightTab(t) {
+  document.querySelectorAll('.right-panel-tab').forEach((el,i) => el.classList.toggle('active',(i===0&&t==='properties')||(i===1&&t==='outline')||(i===2&&t==='links')));
+  document.getElementById('rpProperties').classList.toggle('hidden',t!=='properties');
+  document.getElementById('rpOutline').classList.toggle('hidden',t!=='outline');
+  document.getElementById('rpLinks').classList.toggle('hidden',t!=='links');
+}
+function updateRightPanel() {
+  const text = document.getElementById('editor').value;
+  // Properties
+  const fm = parseFrontmatter(text);
+  let propHtml = '<div class="section-label">Note Properties</div>';
+  let propCount = 0;
+  if (fm) {
+    Object.entries(fm).forEach(([key, val]) => {
+      propCount++;
+      let typeLabel, valHtml;
+      if (Array.isArray(val)) {
+        typeLabel='list';
+        valHtml = val.map(v => `<span class="prop-tag">${v}</span>`).join(' ');
+      } else if (typeof val==='boolean') {
+        typeLabel='boolean';
+        valHtml=`<span class="${val?'fm-bool-true':'fm-bool-false'}" style="color:${val?'var(--green)':'var(--red)'}">${val}</span>`;
+      } else if (typeof val==='number') {
+        typeLabel='number';
+        valHtml=`<span style="color:var(--peach)">${val}</span>`;
+      } else if (/^\d{4}-\d{2}-\d{2}/.test(String(val))) {
+        typeLabel='date';
+        valHtml=`<span style="color:var(--yellow)">${val}</span>`;
+      } else {
+        typeLabel='text';
+        valHtml=`<span>${val}</span>`;
+      }
+      propHtml+=`<div class="prop-row"><span class="prop-key">${key}</span><span class="prop-value">${valHtml}</span><span class="prop-type">${typeLabel}</span></div>`;
+    });
+  }
+  if (propCount===0) propHtml+='<div class="prop-empty">No frontmatter. Add --- block at top of note.</div>';
+  document.getElementById('rpProperties').innerHTML=propHtml;
+
+  // Outline
+  let outHtml='<div class="section-label">Headings</div>';
+  const headings = text.match(/^#{1,6}\s+.+/gm) || [];
+  headings.forEach(h => {
+    const level = h.match(/^(#+)/)[1].length;
+    const title = h.replace(/^#+\s+/,'');
+    outHtml+=`<div style="padding:3px 0 3px ${(level-1)*12}px;font-size:${14-level}px;color:${level<=2?'var(--text-primary)':'var(--text-secondary)'};${level===1?'font-weight:600':''}cursor:default">${title}</div>`;
+  });
+  if (headings.length===0) outHtml+='<div class="prop-empty">No headings found.</div>';
+  document.getElementById('rpOutline').innerHTML=outHtml;
+
+  // Links
+  let linkHtml='<div class="section-label">Outgoing Links</div>';
+  const wikiLinks = text.match(/\[\[([^\]|]+?)(?:\|[^\]]+?)?\]\]/g) || [];
+  const unique = [...new Set(wikiLinks.map(l=>l.match(/\[\[([^\]|]+)/)[1].trim()))];
+  unique.forEach(name => {
+    const exists = !!vaultNotes[name];
+    linkHtml+=`<div style="padding:4px 0;font-size:12px;color:${exists?'var(--accent)':'var(--text-muted)'};cursor:pointer" onclick="${exists?`openVaultNote('${name.replace(/'/g,"\\'")}')`:''}">${exists?'\u2197':'\u26AA'} ${name}${exists?'':' (unresolved)'}</div>`;
+  });
+  if (unique.length===0) linkHtml+='<div class="prop-empty">No [[links]] in note.</div>';
+  document.getElementById('rpLinks').innerHTML=linkHtml;
+
+  // Status bar
+  const words=text.trim()?text.trim().split(/\s+/).length:0;
+  document.getElementById('wordCount').textContent=words+' words';
+  document.getElementById('propCount').textContent=propCount+' properties';
+  document.getElementById('linkCount').textContent=wikiLinks.length+' links';
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LOAD / VERIFY / RESET / NEXT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function loadLesson(idx) {
+  currentLesson=idx;
+  const lesson=lessons[idx];
+  currentNote=lesson.activeNote;
+  document.getElementById('lessonTitle').textContent=lesson.title;
+  document.getElementById('lessonDesc').innerHTML=lesson.desc;
+  document.getElementById('taskText').innerHTML=lesson.task;
+  document.getElementById('taskIcon').textContent=completedLessons.has(lesson.id)?'\u2705':'\u270D\uFE0F';
+  document.getElementById('currentFileName').textContent=lesson.activeNote;
+  document.getElementById('editor').value=lesson.starter;
+  document.getElementById('resultArea').innerHTML='';
+  document.getElementById('btnVerify').style.display='inline-block';
+  document.getElementById('btnReset').style.display='inline-block';
+  document.getElementById('btnNext').style.display=completedLessons.has(lesson.id)?'inline-block':'none';
+  updatePreview(); buildLessonList(); buildVaultTree();
+  document.getElementById('editor').focus();
+}
+function verifyLesson() {
+  if (currentLesson===null) return;
+  const result=lessons[currentLesson].verify(document.getElementById('editor').value);
+  const area=document.getElementById('resultArea');
+  if (result.pass) {
+    area.innerHTML=`<span class="result-badge pass">\u2713 ${result.msg}</span>`;
+    completedLessons.add(lessons[currentLesson].id);
+    document.getElementById('taskIcon').textContent='\u2705';
+    document.getElementById('btnNext').style.display='inline-block';
+    showToast('Lesson completed!','success');
+  } else {
+    area.innerHTML=`<span class="result-badge fail">\u2717 ${result.msg}</span>`;
+  }
+  buildLessonList();
+}
+function resetLesson() {
+  if (currentLesson===null) return;
+  document.getElementById('editor').value=lessons[currentLesson].starter;
+  document.getElementById('resultArea').innerHTML='';
+  updatePreview();
+}
+function nextLesson() {
+  if (currentLesson!==null && currentLesson<lessons.length-1) loadLesson(currentLesson+1);
+  else showToast("Level 3 complete! You've mastered organization systems.","success");
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// MARKDOWN RENDERING
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function renderMarkdown(text) {
+  // Extract and render frontmatter
+  let fmHtml = '';
+  const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (fmMatch) {
+    const fm = parseFrontmatter(text);
+    if (fm) {
+      fmHtml = '<div class="frontmatter-block"><div class="fm-header">\u2699\uFE0F Properties</div>';
+      Object.entries(fm).forEach(([key, val]) => {
+        let valHtml;
+        if (Array.isArray(val)) {
+          valHtml = val.map(v => key==='tags'||key==='cssclasses' ? `<span class="fm-tag">${v}</span>` : `<div class="fm-list-item">${v}</div>`).join(key==='tags'||key==='cssclasses'?' ':'');
+        } else if (typeof val==='boolean') {
+          valHtml=`<span class="${val?'fm-bool-true':'fm-bool-false'}">${val}</span>`;
+        } else if (/^\d{4}-\d{2}-\d{2}/.test(String(val))) {
+          valHtml=`<span class="fm-date">${val}</span>`;
+        } else {
+          valHtml = String(val);
+        }
+        fmHtml+=`<div class="fm-row"><span class="fm-key">${key}</span><span class="fm-val">${valHtml}</span></div>`;
+      });
+      fmHtml+='</div>';
+    }
+    text = text.replace(fmMatch[0], '');
+  }
+
+  // Template variables
+  text = text.replace(/\{\{([^}]+)\}\}/g, '<span class="template-var">{{$1}}</span>');
+
+  // Highlights
+  text = text.replace(/==(.+?)==/g, '<mark style="background:rgba(249,226,175,.25);color:#f9e2af;padding:1px 4px;border-radius:3px">$1</mark>');
+
+  // Callouts
+  text = text.replace(/^>\s*\[!(\w+)\]\s*(.*)\n((?:>.*\n?)*)/gm, (m,type,title,body) => {
+    const clean=body.replace(/^>\s?/gm,'').trim();
+    const t=title||type.charAt(0).toUpperCase()+type.slice(1);
+    const icons={note:'\uD83D\uDDD2\uFE0F',tip:'\uD83D\uDCA1',warning:'\u26A0\uFE0F',info:'\u2139\uFE0F',example:'\uD83D\uDCCB'};
+    return `<div class="callout callout-${type}"><div class="callout-title">${icons[type]||'\uD83D\uDDD2\uFE0F'} ${t}</div><div class="callout-content">${clean}</div></div>\n`;
+  });
+
+  // Wiki links with alias
+  text = text.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (m,note,alias) => {
+    const exists=!!vaultNotes[note.trim()];
+    return `<span class="wiki-link ${exists?'':'unresolved'}" onclick="openVaultNote('${note.trim().replace(/'/g,"\\'")}')">${alias}</span>`;
+  });
+  // Wiki links plain
+  text = text.replace(/\[\[([^\]|#^]+)\]\]/g, (m,note) => {
+    const exists=!!vaultNotes[note.trim()];
+    return `<span class="wiki-link ${exists?'':'unresolved'}" onclick="openVaultNote('${note.trim().replace(/'/g,"\\'")}')">${note}</span>`;
+  });
+  // Tags
+  text = text.replace(/#([\w/-]+)/g, '<span class="tag-render">#$1</span>');
+
+  marked.setOptions({breaks:true,gfm:true});
+  return fmHtml + marked.parse(text);
+}
+
+function updatePreview() {
+  document.getElementById('preview').innerHTML=renderMarkdown(document.getElementById('editor').value);
+  updateRightPanel();
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// TOAST + KEYBOARD + INIT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function showToast(msg,type) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='Tab'&&document.activeElement.id==='editor') {
+    e.preventDefault();
+    const ed=document.getElementById('editor'),s=ed.selectionStart;
+    ed.value=ed.value.substring(0,s)+'  '+ed.value.substring(ed.selectionEnd);
+    ed.selectionStart=ed.selectionEnd=s+2;
+    updatePreview();
+  }
+  if (e.metaKey&&e.key==='b'){e.preventDefault();wrapSel('**')}
+  if (e.metaKey&&e.key==='i'){e.preventDefault();wrapSel('*')}
+});
+function wrapSel(w){const ed=document.getElementById('editor'),s=ed.selectionStart,en=ed.selectionEnd,sel=ed.value.substring(s,en);if(sel){ed.value=ed.value.substring(0,s)+w+sel+w+ed.value.substring(en);ed.selectionStart=s+w.length;ed.selectionEnd=en+w.length}else{ed.value=ed.value.substring(0,s)+w+'text'+w+ed.value.substring(en);ed.selectionStart=s+w.length;ed.selectionEnd=s+w.length+4}updatePreview()}
+
+document.getElementById('editor').addEventListener('input', updatePreview);
+buildLessonList(); buildVaultTree(); loadLesson(0);
+</script>
+</body>
+</html>

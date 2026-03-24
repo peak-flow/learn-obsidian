@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obsidian Level 5 â Community Plugins</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg-primary:#1e1e2e;--bg-secondary:#181825;--bg-tertiary:#11111b;--bg-surface:#252537;
+    --bg-hover:#2a2a3c;--bg-active:#333348;--text-primary:#cdd6f4;--text-secondary:#a6adc8;
+    --text-muted:#6c7086;--accent:#b4befe;--accent-dim:#45475a;--green:#a6e3a1;--red:#f38ba8;
+    --yellow:#f9e2af;--blue:#89b4fa;--mauve:#cba6f7;--peach:#fab387;--teal:#94e2d5;
+    --pink:#f5c2e7;--border:#313244;--sidebar-width:280px;
+  }
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .titlebar{height:40px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+  .dots{display:flex;gap:8px}.dot{width:12px;height:12px;border-radius:50%}.dot.red{background:#ff5f57}.dot.yellow{background:#febc2e}.dot.green{background:#28c840}
+  .titlebar-text{font-size:12px;color:var(--text-muted);flex:1;text-align:center}.titlebar-text span{color:var(--mauve)}
+  .main{display:flex;flex:1;overflow:hidden}
+
+  .sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+  .sidebar-header h2{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .level-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--mauve);color:var(--bg-tertiary);font-weight:600}
+  .sidebar-progress{padding:12px 16px;border-bottom:1px solid var(--border)}
+  .progress-bar-track{height:4px;background:var(--bg-active);border-radius:2px;overflow:hidden;margin-bottom:6px}
+  .progress-bar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease;width:0%}
+  .progress-text{font-size:11px;color:var(--text-muted)}
+  .sidebar-list{flex:1;overflow-y:auto;padding:8px}
+  .lesson-section-title{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 8px 4px}
+  .lesson-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .15s;user-select:none}
+  .lesson-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+  .lesson-item.active{background:var(--bg-active);color:var(--mauve)}
+  .lesson-item.completed{color:var(--green)}
+  .lesson-check{width:16px;height:16px;border:1.5px solid var(--text-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px}
+  .lesson-item.completed .lesson-check{background:var(--green);border-color:var(--green);color:var(--bg-tertiary)}
+  .plugin-icon{font-size:16px;flex-shrink:0;width:22px;text-align:center}
+
+  .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .lesson-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--bg-secondary)}
+  .lesson-header h1{font-size:18px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .lesson-header p{font-size:13px;color:var(--text-secondary);line-height:1.5}
+  .kbd{display:inline-block;background:var(--bg-active);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--yellow)}
+  .dl-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(166,227,161,.15);color:var(--green);font-weight:600;margin-left:6px}
+
+  .instructions-bar{padding:10px 24px;background:var(--bg-surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+  .task-text{font-size:13px;color:var(--text-secondary);flex:1;min-width:200px}
+  .task-text code{background:var(--bg-active);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peach)}
+  .btn-check{padding:5px 14px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-check.verify{background:var(--mauve);color:var(--bg-tertiary)}.btn-check.verify:hover{filter:brightness(1.1)}
+  .btn-check.next{background:var(--green);color:var(--bg-tertiary)}.btn-check.next:hover{filter:brightness(1.1)}
+  .btn-check.reset{background:var(--bg-active);color:var(--text-secondary)}.btn-check.reset:hover{background:var(--bg-hover)}
+  .result-badge{font-size:12px;padding:3px 10px;border-radius:10px;font-weight:600;animation:fadeIn .2s ease}
+  .result-badge.pass{background:rgba(166,227,161,.15);color:var(--green)}.result-badge.fail{background:rgba(243,139,168,.15);color:var(--red)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+  .content-body{flex:1;display:flex;overflow:hidden}
+  .demo-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+  .demo-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .demo-area{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg-primary)}
+  .editor-pane{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .editor-pane .pane-tab{padding:8px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:500;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+  .editor-textarea{flex:1;background:var(--bg-primary);border:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;padding:20px 24px;resize:none;outline:none;tab-size:4;overflow-y:auto}
+
+  /* Plugin browser cards */
+  .plugin-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:8px;transition:all .15s;cursor:default}
+  .plugin-card:hover{border-color:var(--accent-dim)}
+  .plugin-card .pc-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .plugin-card .pc-icon{font-size:22px}
+  .plugin-card .pc-name{font-size:14px;font-weight:600;color:var(--text-primary)}
+  .plugin-card .pc-author{font-size:11px;color:var(--text-muted)}
+  .plugin-card .pc-desc{font-size:12px;color:var(--text-secondary);line-height:1.4;margin-bottom:8px}
+  .plugin-card .pc-stats{display:flex;gap:12px;font-size:11px;color:var(--text-muted)}
+  .plugin-card .pc-stats span{display:flex;align-items:center;gap:3px}
+  .plugin-card .pc-tier{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+  .tier-essential{background:rgba(249,226,175,.15);color:var(--yellow)}
+  .tier-productivity{background:rgba(137,180,250,.15);color:var(--blue)}
+  .tier-visual{background:rgba(203,166,247,.15);color:var(--mauve)}
+  .tier-writing{background:rgba(245,194,231,.15);color:var(--pink)}
+  .tier-integration{background:rgba(148,226,213,.15);color:var(--teal)}
+
+  /* Dataview results */
+  .dv-result{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
+  .dv-header{padding:8px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:11px;font-weight:600;color:var(--mauve);display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace}
+  .dv-body{padding:12px 14px}
+  .dv-table{width:100%;border-collapse:collapse;font-size:12px}
+  .dv-table th{text-align:left;padding:6px 10px;color:var(--accent);font-weight:600;border-bottom:1px solid var(--border);background:var(--bg-surface)}
+  .dv-table td{padding:6px 10px;color:var(--text-secondary);border-bottom:1px solid rgba(49,50,68,.5)}
+  .dv-table .dv-link{color:var(--accent);cursor:pointer}
+  .dv-table .dv-tag{color:var(--teal);font-size:11px}
+  .dv-table .dv-date{color:var(--yellow);font-size:11px}
+  .dv-table .dv-status{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+  .dv-status-active{background:rgba(166,227,161,.15);color:var(--green)}
+  .dv-status-someday{background:rgba(249,226,175,.15);color:var(--yellow)}
+  .dv-list{list-style:none;padding:0}.dv-list li{padding:4px 0;font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:6px}
+  .dv-list .dv-link{color:var(--accent)}
+  .dv-query-input{width:100%;padding:10px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;margin-bottom:12px}
+  .dv-query-input:focus{border-color:var(--mauve)}
+  .dv-run-btn{padding:6px 16px;background:var(--mauve);color:var(--bg-tertiary);border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin-bottom:12px}
+
+  /* Kanban */
+  .kanban-board{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;min-height:300px}
+  .kanban-col{min-width:200px;flex:1;background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;max-height:100%}
+  .kanban-col-header{padding:10px 12px;font-size:13px;font-weight:700;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .kanban-col-header .col-count{font-size:11px;font-weight:400;color:var(--text-muted);background:var(--bg-active);padding:1px 6px;border-radius:8px}
+  .kanban-cards{flex:1;overflow-y:auto;padding:8px}
+  .kanban-card{background:var(--bg-primary);border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:6px;cursor:grab;transition:all .15s;font-size:12px}
+  .kanban-card:hover{border-color:var(--accent-dim)}
+  .kanban-card .kc-title{font-weight:600;color:var(--text-primary);margin-bottom:4px}
+  .kanban-card .kc-tag{color:var(--teal);font-size:10px}
+  .kanban-card .kc-date{color:var(--yellow);font-size:10px;margin-top:3px}
+  .kanban-add{padding:8px;border-top:1px solid var(--border)}
+  .kanban-add input{width:100%;padding:6px 8px;background:var(--bg-primary);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-size:11px;outline:none}
+
+  /* Tasks */
+  .task-agg{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;margin-bottom:12px}
+  .task-agg-header{padding:8px 14px;background:var(--bg-secondary);border-bottom:1px solid var(--border);font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .task-list{padding:8px 14px}
+  .task-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(49,50,68,.3)}
+  .task-row:last-child{border:none}
+  .task-row input[type=checkbox]{accent-color:var(--mauve);transform:scale(1.1)}
+  .task-row .task-source{font-size:10px;color:var(--text-muted);margin-left:auto;background:var(--bg-active);padding:1px 6px;border-radius:4px}
+  .task-row .task-due{font-size:10px;color:var(--yellow);margin-left:6px}
+  .task-filter-bar{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .task-filter{padding:3px 10px;border-radius:12px;font-size:11px;background:var(--bg-active);color:var(--text-secondary);cursor:pointer;transition:all .15s;border:1px solid transparent}
+  .task-filter:hover{border-color:var(--accent-dim)}.task-filter.active{background:rgba(203,166,247,.15);color:var(--mauve);border-color:var(--mauve)}
+
+  /* Calendar */
+  .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:12px}
+  .cal-header{padding:6px;text-align:center;font-size:11px;font-weight:600;color:var(--text-muted)}
+  .cal-day{padding:8px 4px;text-align:center;font-size:12px;color:var(--text-secondary);border-radius:4px;cursor:pointer;transition:all .15s;position:relative}
+  .cal-day:hover{background:var(--bg-hover)}
+  .cal-day.today{color:var(--accent);font-weight:700;background:rgba(180,190,254,.1)}
+  .cal-day.has-note{color:var(--green)}.cal-day.has-note::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--green)}
+  .cal-day.other-month{color:var(--bg-active)}
+  .cal-month{font-size:14px;font-weight:600;text-align:center;padding:8px;color:var(--text-primary)}
+
+  /* Templater */
+  .tmpl-output{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.6;color:var(--text-secondary);white-space:pre-wrap}
+  .tmpl-var{color:var(--yellow);background:rgba(249,226,175,.1);padding:0 4px;border-radius:3px}
+  .tmpl-resolved{color:var(--green);background:rgba(166,227,161,.1);padding:0 4px;border-radius:3px}
+
+  .statusbar{height:28px;background:var(--bg-tertiary);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;font-size:11px;color:var(--text-muted);gap:16px;flex-shrink:0}
+  .toast{position:fixed;bottom:40px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s ease;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.3)}
+  .toast.info{background:rgba(137,180,250,.15);color:var(--blue);border:1px solid rgba(137,180,250,.3)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg-active);border-radius:4px}
+  .back-btn{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:6px;background:var(--bg-active,#333348);border:1px solid var(--border,#313244);color:var(--text-secondary,#a6adc8);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;transition:all .15s;font-family:inherit;-webkit-app-region:no-drag}
+  .back-btn:hover{background:var(--bg-hover,#2a2a3c);color:var(--text-primary,#cdd6f4);border-color:var(--accent,#b4befe)}
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <div class="dots"><div class="dot red"></div>
+  <div class="dot yellow"></div><div class="dot green"></div></div>
+  <a href="index.html" class="back-btn">← All Levels</a>
+  <div class="titlebar-text"><span>Obsidian</span> &mdash; Level 5: Community Plugins &mdash; Interactive Tutorial</div>
+  <div style="width:52px"></div>
+</div>
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-header"><h2>Community</h2><span class="level-badge">Level 5 &mdash; Plugins</span></div>
+    <div class="sidebar-progress"><div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div><div class="progress-text" id="progressText">0 / 11 completed</div></div>
+    <div class="sidebar-list" id="lessonList"></div>
+  </div>
+  <div class="content">
+    <div class="lesson-header"><h1 id="lessonTitle">Community Plugins</h1><p id="lessonDesc">The ecosystem that makes Obsidian infinitely extensible.</p></div>
+    <div class="instructions-bar">
+      <span id="taskIcon">&#9997;&#65039;</span>
+      <span class="task-text" id="taskText">Pick a plugin lesson.</span>
+      <span id="resultArea"></span>
+      <button class="btn-check reset" id="btnReset" onclick="resetLesson()" style="display:none">Reset</button>
+      <button class="btn-check verify" id="btnVerify" onclick="verifyLesson()" style="display:none">Check</button>
+      <button class="btn-check next" id="btnNext" onclick="nextLesson()" style="display:none">Next &rarr;</button>
+    </div>
+    <div class="content-body">
+      <div class="demo-pane">
+        <div class="pane-tab"><span class="icon" style="color:var(--mauve)">&#9881;</span> <span id="demoLabel">Plugin Demo</span></div>
+        <div class="demo-area" id="demoArea"></div>
+      </div>
+      <div class="editor-pane">
+        <div class="pane-tab"><span class="icon" style="color:var(--blue)">&#9998;</span> Notes &mdash; <span id="currentFileName" style="color:var(--mauve)">untitled</span></div>
+        <textarea class="editor-textarea" id="editor" placeholder="Notes about this plugin..." spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="statusbar"><div id="wordCount">0 words</div><div style="flex:1"></div><div>1000+ community plugins available</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SIMULATED VAULT DATA (for Dataview/Tasks queries)
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const vaultData = [
+  { name:"Obsidian Vault Setup", type:"project", status:"active", created:"2026-03-20", priority:1, tags:["obsidian","setup"], tasks:[{text:"Complete Level 5",done:false,due:"2026-03-25"},{text:"Install Dataview",done:true},{text:"Configure templates",done:true}] },
+  { name:"Recipe App", type:"project", status:"active", created:"2026-02-15", priority:2, tags:["project","react"], tasks:[{text:"Design database schema",done:false,due:"2026-03-28"},{text:"Create wireframes",done:true},{text:"Set up React project",done:false}] },
+  { name:"AI Agent System", type:"project", status:"someday", created:"2026-01-15", priority:3, tags:["project","ai"], tasks:[{text:"Research agent frameworks",done:false},{text:"Define requirements",done:false}] },
+  { name:"Meeting Notes 03-24", type:"meeting", status:null, created:"2026-03-24", priority:null, tags:["work","meeting"], tasks:[{text:"Update documentation",done:false,due:"2026-03-26"},{text:"Review PRs",done:false,due:"2026-03-25"}] },
+  { name:"Book Notes", type:"reference", status:null, created:"2026-03-01", priority:null, tags:["books","reading"], tasks:[] },
+  { name:"Daily Note 2026-03-24", type:"daily", status:null, created:"2026-03-24", priority:null, tags:["daily"], tasks:[{text:"Work on vault setup",done:false},{text:"Attend standup",done:true}] },
+  { name:"Home", type:"moc", status:null, created:"2026-02-01", priority:null, tags:["hub","index"], tasks:[] },
+  { name:"Projects MOC", type:"moc", status:null, created:"2026-03-01", priority:null, tags:["moc","projects"], tasks:[] },
+  { name:"Learning MOC", type:"moc", status:null, created:"2026-03-10", priority:null, tags:["moc","learning"], tasks:[] },
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSONS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const lessons = [
+  {
+    section: "5.1 Essential Tier",
+    id: "plugin-browser",
+    title: "Installing Plugins",
+    icon: "\uD83D\uDECD",
+    desc: 'Community plugins are installed via <strong>Settings > Community Plugins > Browse</strong>. Over 1,800 plugins available. Always check download count and last updated date before installing.',
+    task: 'Browse the plugin catalog in the demo. Write notes about which 5 plugins you want to install first and why.',
+    demoType: "browser",
+    starter: "# My Plugin Shortlist\n\n## Must Install (Essential)\n1. **Dataview** â Query my vault like a database\n2. **Templater** â Advanced templates with logic\n3. **Calendar** â Visual daily note navigation\n\n## Want to Try (Productivity)\n4. **Tasks** â Aggregate tasks from all notes\n5. **Kanban** â Visual project boards\n\n## Maybe Later\n- Excalidraw â When I need diagrams\n- Linter â Auto-format on save\n- Omnisearch â If built-in search isn't enough\n\n## My criteria for choosing plugins\n- High download count (battle-tested)\n- Recently updated (maintained)\n- Solves a real problem I have\n- Doesn't duplicate built-in features\n",
+    verify: (text) => {
+      const plugins = text.match(/\*\*\w+/g) || [];
+      const reasons = text.split('\n').filter(l => l.includes('â') || l.includes('-') && l.length > 30).length;
+      if (plugins.length >= 5 && reasons >= 3) return { pass: true, msg: `${plugins.length} plugins chosen with reasoning. Install them in Settings > Community Plugins!` };
+      return { pass: false, msg: `List 5+ plugins with reasons. Found ${plugins.length} bolded names, ${reasons} descriptions.` };
+    }
+  },
+  {
+    section: "5.1 Essential Tier",
+    id: "dataview-intro",
+    title: "Dataview",
+    icon: "\uD83D\uDCCA",
+    desc: '<strong>Dataview</strong> queries your vault like a database. Use frontmatter as fields, then write queries: <code>TABLE</code>, <code>LIST</code>, <code>TASK</code>. Results update live as your notes change. <span class="dl-badge">5.2M+ downloads</span>',
+    task: 'Try different Dataview queries in the demo. Write at least 3 example queries in your notes.',
+    demoType: "dataview",
+    starter: "# Dataview Cheatsheet\n\n## TABLE Query\n```dataview\nTABLE status, priority, created\nFROM #project\nSORT priority ASC\n```\nShows projects as a table with columns.\n\n## LIST Query\n```dataview\nLIST\nFROM #moc\nSORT file.name ASC\n```\nSimple bulleted list of matching notes.\n\n## TASK Query\n```dataview\nTASK\nFROM #project\nWHERE !completed\n```\nAggregates uncompleted tasks from project notes.\n\n## WHERE Filters\n```dataview\nTABLE status, created\nFROM #project\nWHERE status = \"active\"\nSORT created DESC\n```\nFilter to only active projects.\n\n## Inline Fields\nYou can also add fields inline:\ndue:: 2026-04-01\nrating:: 5\nassigned:: Dave\n",
+    verify: (text) => {
+      const codeBlocks = text.match(/```dataview[\s\S]*?```/g) || [];
+      const queryTypes = new Set();
+      codeBlocks.forEach(b => {
+        if (/TABLE/i.test(b)) queryTypes.add('TABLE');
+        if (/LIST/i.test(b)) queryTypes.add('LIST');
+        if (/TASK/i.test(b)) queryTypes.add('TASK');
+      });
+      if (codeBlocks.length >= 3) return { pass: true, msg: `${codeBlocks.length} queries documented! Types: ${[...queryTypes].join(', ')}` };
+      return { pass: false, msg: `Write 3+ dataview code blocks. Found ${codeBlocks.length}. Use \`\`\`dataview ... \`\`\`` };
+    }
+  },
+  {
+    section: "5.1 Essential Tier",
+    id: "templater",
+    title: "Templater",
+    icon: "\u2699\uFE0F",
+    desc: '<strong>Templater</strong> supercharges templates with dynamic commands: dates (<code><% tp.date.now() %></code>), prompts (<code><% tp.system.prompt("Title?") %></code>), file operations, and JavaScript. Way beyond core Templates.',
+    task: 'Study the Templater syntax in the demo. Write a template using at least 3 different Templater commands.',
+    demoType: "templater",
+    starter: "# Templater Cheatsheet\n\n## Date Commands\n```\n<% tp.date.now(\"YYYY-MM-DD\") %>        â 2026-03-24\n<% tp.date.now(\"dddd, MMMM D\") %>      â Tuesday, March 24\n<% tp.date.yesterday(\"YYYY-MM-DD\") %>   â 2026-03-23\n<% tp.date.tomorrow(\"YYYY-MM-DD\") %>    â 2026-03-25\n```\n\n## User Prompts\n```\n<% tp.system.prompt(\"Project name?\") %>\n<% tp.system.suggester([\"High\",\"Med\",\"Low\"], [\"high\",\"medium\",\"low\"]) %>\n```\n\n## File Info\n```\n<% tp.file.title %>         â Current note title\n<% tp.file.folder() %>      â Current folder path\n<% tp.file.cursor() %>      â Place cursor here after insert\n```\n\n## My Daily Template with Templater\n```\n---\ndate: <% tp.date.now(\"YYYY-MM-DD\") %>\nday: <% tp.date.now(\"dddd\") %>\nmood: <% tp.system.prompt(\"How are you feeling?\") %>\n---\n# <% tp.date.now(\"dddd, MMMM D, YYYY\") %>\n\n## Tasks\n- [ ] <% tp.file.cursor() %>\n\n## Journal\n\n```\n",
+    verify: (text) => {
+      const tpCommands = text.match(/tp\.\w+\.\w+/g) || [];
+      const unique = new Set(tpCommands.map(c => c.split('.').slice(0,2).join('.')));
+      if (tpCommands.length >= 3 && unique.size >= 2) return { pass: true, msg: `${tpCommands.length} Templater commands from ${unique.size} modules (${[...unique].join(', ')})!` };
+      return { pass: false, msg: `Use 3+ Templater commands from 2+ modules. Found ${tpCommands.length} commands.` };
+    }
+  },
+  {
+    section: "5.1 Essential Tier",
+    id: "calendar",
+    title: "Calendar",
+    icon: "\uD83D\uDCC5",
+    desc: '<strong>Calendar</strong> adds a visual calendar to the sidebar. Days with daily notes get a dot. Click any day to open/create that day\'s note. Pairs perfectly with Daily Notes plugin.',
+    task: 'Explore the calendar demo. Write about how you\'d use weekly/monthly note patterns alongside daily notes.',
+    demoType: "calendar",
+    starter: "# Calendar + Periodic Notes\n\n## Daily Notes\n- One note per day, auto-created\n- Captured in daily/ folder\n- Template applied automatically\n\n## Weekly Review (with Periodic Notes plugin)\n- Every Sunday: review the week\n- Template: wins, lessons, next week's priorities\n- Links back to each daily note that week\n\n## Monthly Review\n- First of month: bigger picture review\n- Template: month goals, progress, adjustments\n- Links to weekly reviews\n\n## How Calendar helps\n- Visual overview of which days have notes\n- Quick jump to any date\n- See gaps in daily journaling\n- Navigate between weeks easily\n\n## My periodic note schedule\n- Daily: capture + tasks\n- Weekly (Sunday): review + plan\n- Monthly (1st): goals + reflection\n",
+    verify: (text) => {
+      const hasDaily = /daily/i.test(text);
+      const hasWeekly = /weekly/i.test(text);
+      const hasMonthly = /monthly/i.test(text);
+      if (hasDaily && hasWeekly) return { pass: true, msg: "Periodic notes planned! Calendar makes navigating them visual." };
+      return { pass: false, msg: "Describe daily + weekly (or monthly) note patterns." };
+    }
+  },
+  {
+    section: "5.1 Essential Tier",
+    id: "linter",
+    title: "Linter & Omnisearch",
+    icon: "\u2728",
+    desc: '<strong>Linter</strong> auto-formats markdown on save: fixes heading spacing, trailing whitespace, YAML sort, and more. <strong>Omnisearch</strong> provides faster, smarter full-text search with fuzzy matching and better ranking.',
+    task: 'Write about your formatting preferences and search workflow.',
+    demoType: "info-linter",
+    starter: "# Linter Configuration\n\n## Rules I'd Enable\n- **Heading blank lines**: Ensure blank line before/after headings\n- **Trailing spaces**: Remove trailing whitespace\n- **YAML sort**: Alphabetize frontmatter keys\n- **Consecutive blank lines**: Collapse to single blank line\n- **Checkbox formatting**: Consistent checkbox style\n\n## Rules I'd Skip\n- Line length limit â I don't want hard wraps\n- Header increment â Sometimes I skip H2 for style\n\n## Omnisearch vs Built-in Search\n| Feature | Built-in | Omnisearch |\n|---------|----------|------------|\n| Fuzzy matching | Basic | Advanced |\n| Speed | Good | Faster |\n| Vault-wide | Yes | Yes |\n| In-file search | Yes | Yes |\n| Result ranking | Basic | Smart |\n| PDF search | No | Yes |\n\n## My choice\nLinter: Yes, auto-format on save.\nOmnisearch: Try it, fall back to built-in if not needed.\n",
+    verify: (text) => {
+      const hasLinter = /linter/i.test(text);
+      const hasRules = text.match(/\*\*[^*]+\*\*/g) || [];
+      if (hasLinter && hasRules.length >= 3) return { pass: true, msg: `${hasRules.length} formatting rules documented. Clean notes, auto-maintained!` };
+      return { pass: false, msg: "Document at least 3 Linter rules you'd enable." };
+    }
+  },
+  {
+    section: "5.2 Productivity Tier",
+    id: "tasks-plugin",
+    title: "Tasks",
+    icon: "\u2705",
+    desc: '<strong>Tasks</strong> aggregates todos from across your entire vault. Add due dates (<code>ð 2026-03-25</code>), priorities, recurrence, and query them from any note. Never lose a task again.',
+    task: 'Explore the Tasks aggregation demo. Write task queries for different views (due today, by project, overdue).',
+    demoType: "tasks",
+    starter: "# Tasks Plugin Setup\n\n## Task Syntax\n- `- [ ] My task ð 2026-03-25` â Due date\n- `- [ ] My task â«` â High priority\n- `- [ ] My task ð every week` â Recurring\n- `- [x] Done task â 2026-03-24` â Completed with date\n\n## Query: Due This Week\n```tasks\nnot done\ndue before next monday\nsort by due\n```\n\n## Query: High Priority\n```tasks\nnot done\npriority is high\nsort by due\n```\n\n## Query: By Project\n```tasks\nnot done\npath includes projects/\ngroup by filename\n```\n\n## Query: Overdue\n```tasks\nnot done\ndue before today\nsort by due\n```\n\n## Where I put task queries\n- Daily note: today's tasks + overdue\n- Project MOC: all project tasks\n- Home note: high-priority overview\n",
+    verify: (text) => {
+      const queries = text.match(/```tasks[\s\S]*?```/g) || [];
+      if (queries.length >= 3) return { pass: true, msg: `${queries.length} task queries! Tasks scattered across notes, aggregated in one place.` };
+      return { pass: false, msg: `Write 3+ task query blocks (\`\`\`tasks ... \`\`\`). Found ${queries.length}.` };
+    }
+  },
+  {
+    section: "5.2 Productivity Tier",
+    id: "kanban",
+    title: "Kanban",
+    icon: "\uD83D\uDCCB",
+    desc: '<strong>Kanban</strong> creates drag-and-drop boards stored as markdown. Each column is a heading, each card is a list item. The board IS a markdown file â portable and version-controllable.',
+    task: 'Interact with the Kanban board demo. Write a board structure for one of your projects.',
+    demoType: "kanban",
+    starter: "# My Kanban Boards\n\n## Project Board (Obsidian Vault Setup)\n\n### Backlog\n- Research community plugins\n- Design folder structure\n- Create note templates\n\n### In Progress\n- Complete Level 5 tutorial\n- Configure Dataview\n\n### Done\n- Level 1-4 completed\n- Basic vault structure set up\n- Frontmatter conventions decided\n\n## How Kanban stores data\nThe board IS a markdown file:\n```markdown\n## Backlog\n- [ ] Task 1\n- [ ] Task 2\n\n## In Progress\n- [ ] Task 3\n\n## Done\n- [x] Task 4\n```\n\nPerfectly portable. Works without the plugin too.\n",
+    verify: (text) => {
+      const columns = text.match(/^###?\s+(Backlog|Todo|In Progress|Doing|Done|Review|Complete)/gim) || [];
+      const items = text.match(/^- .+/gm) || [];
+      if (columns.length >= 3 && items.length >= 6) return { pass: true, msg: `Board with ${columns.length} columns and ${items.length} cards!` };
+      return { pass: false, msg: `Need 3+ columns (Backlog/In Progress/Done) with 6+ items. Found ${columns.length} columns, ${items.length} items.` };
+    }
+  },
+  {
+    section: "5.2 Productivity Tier",
+    id: "periodic-notes",
+    title: "Periodic Notes & QuickAdd",
+    icon: "\uD83D\uDD04",
+    desc: '<strong>Periodic Notes</strong> extends Daily Notes to weekly, monthly, quarterly, yearly notes. <strong>QuickAdd</strong> is rapid capture â add tasks, create notes from templates, run macros, all from a single hotkey.',
+    task: 'Design your periodic review system and describe QuickAdd captures you\'d set up.',
+    demoType: "info-periodic",
+    starter: "# Periodic Notes + QuickAdd\n\n## My Review Cadence\n\n### Daily (automatic)\n- Template: daily-template.md\n- Folder: daily/\n- Contains: tasks, journal, inbox\n\n### Weekly (Sunday evening)\n- Template: weekly-template.md\n- Folder: reviews/\n- Contains: wins, lessons, next week plan\n- Dataview query pulls daily notes from that week\n\n### Monthly (1st of month)\n- Template: monthly-template.md\n- Review: goal progress, habits, course corrections\n\n## QuickAdd Captures\n\n### Quick Task (hotkey: Cmd+Shift+T)\n- Prompts for task text\n- Adds to today's daily note under ## Tasks\n- Fire and forget â stays in current note\n\n### Quick Idea (hotkey: Cmd+Shift+I)\n- Prompts for idea text\n- Appends to a running Ideas.md inbox\n- Review during weekly review\n\n### New Meeting Note (hotkey: Cmd+Shift+M)\n- Creates from meeting-template.md\n- Prompts for meeting title\n- Opens the new note\n",
+    verify: (text) => {
+      const periods = ['daily','weekly','monthly'].filter(p => text.toLowerCase().includes(p));
+      const captures = text.match(/###\s+Quick/gi) || text.match(/hotkey|capture|prompt/gi) || [];
+      if (periods.length >= 2 && captures.length >= 1) return { pass: true, msg: `${periods.length} review periods + QuickAdd captures designed!` };
+      return { pass: false, msg: `Need 2+ periodic note types and at least 1 QuickAdd capture described.` };
+    }
+  },
+  {
+    section: "5.3 Visual & Knowledge",
+    id: "excalidraw",
+    title: "Excalidraw & Mind Map",
+    icon: "\uD83C\uDFA8",
+    desc: '<strong>Excalidraw</strong> embeds a full hand-drawn diagram editor inside Obsidian. Draw flowcharts, architecture diagrams, wireframes. <strong>Mind Map</strong> auto-generates mind maps from your note headings.',
+    task: 'Describe use cases for visual tools. When would you reach for Excalidraw vs a text note?',
+    demoType: "info-visual",
+    starter: "# Visual Tools in Obsidian\n\n## Excalidraw Use Cases\n- System architecture diagrams\n- Flowcharts for complex processes\n- UI wireframes and mockups\n- Brainstorming with spatial layout\n- Annotated screenshots\n\n## Mind Map Use Cases\n- Auto-generated from note headings\n- Quick overview of a long note's structure\n- Brainstorming before writing\n- Presentation prep\n\n## When Visual > Text\n- Spatial relationships matter (architecture)\n- Process has branches/conditions (flowchart)\n- Need to communicate quickly to others\n- Brainstorming â spatial layout sparks connections\n\n## When Text > Visual\n- Sequential information (steps, lists)\n- Searchable content (Excalidraw isn't full-text searchable)\n- Quick capture (typing is faster than drawing)\n- Version control (markdown diffs cleanly)\n\n## Mermaid (built-in alternative)\nObsidian renders Mermaid diagrams in code blocks:\n```mermaid\ngraph TD\n    A[Start] --> B{Decision}\n    B -->|Yes| C[Action 1]\n    B -->|No| D[Action 2]\n```\nNo plugin needed â just markdown.\n",
+    verify: (text) => {
+      const hasExcalidraw = /excalidraw/i.test(text);
+      const hasMermaid = /mermaid/i.test(text);
+      const useCases = text.match(/^- .+/gm) || [];
+      if (useCases.length >= 6) return { pass: true, msg: `${useCases.length} use cases for visual tools. Draw when spatial, write when sequential!` };
+      return { pass: false, msg: "List 6+ use cases for visual tools." };
+    }
+  },
+  {
+    section: "5.4 Integration Tier",
+    id: "git-plugin",
+    title: "Obsidian Git",
+    icon: "\uD83D\uDD00",
+    desc: '<strong>Obsidian Git</strong> auto-commits and pushes your vault to GitHub/GitLab on an interval. Free version control, backup, and history. See every change to every note.',
+    task: 'Design your Git backup strategy: auto-commit interval, branch strategy, what to .gitignore.',
+    demoType: "info-git",
+    starter: "# Obsidian Git Setup\n\n## Config\n- **Auto-commit interval**: 10 minutes\n- **Auto-push**: After each commit\n- **Auto-pull on startup**: Yes\n- **Commit message**: \"vault backup: {{date}}\"\n\n## .gitignore\n```\n.obsidian/workspace.json\n.obsidian/workspace-mobile.json\n.trash/\n.DS_Store\n```\nKeep: .obsidian/plugins/ (preserves plugin config)\nKeep: .obsidian/themes/ (preserves theme)\n\n## Branch Strategy\n- `main` â single branch, auto-committed\n- No feature branches needed for personal vault\n- History is the backup, not branching\n\n## Benefits Over iCloud/Sync\n- Full history of every change (git log)\n- Diff any two versions (git diff)\n- Never lose data (remote backup)\n- Free (GitHub private repo)\n- Works on all platforms\n\n## Conflict Resolution\n- Rare with auto-pull on startup\n- If conflicts: Obsidian Git shows a diff\n- Usually just accept latest version\n",
+    verify: (text) => {
+      const hasInterval = /interval|minute|auto.?commit/i.test(text);
+      const hasGitignore = /gitignore/i.test(text);
+      const hasBranch = /branch|main|backup/i.test(text);
+      if (hasInterval && hasGitignore && hasBranch) return { pass: true, msg: "Git backup strategy complete! Your vault is version-controlled." };
+      return { pass: false, msg: "Document: commit interval, .gitignore, and branch strategy." };
+    }
+  },
+  {
+    section: "5.4 Integration Tier",
+    id: "web-clipper",
+    title: "Web Clipper & Readwise",
+    icon: "\uD83C\uDF10",
+    desc: '<strong>Web Clipper</strong> (browser extension) saves web pages as markdown notes. <strong>Readwise</strong> syncs highlights from Kindle, articles, podcasts, and tweets into your vault automatically.',
+    task: 'Design your content capture pipeline: how web content, reading highlights, and external knowledge flow into your vault.',
+    demoType: "info-capture",
+    starter: "# Content Capture Pipeline\n\n## Sources â Vault\n\n### Web Articles (Web Clipper)\n- Browser extension: clip any page\n- Saves to: reference/web-clips/\n- Template: title, URL, date, highlights\n- Process: read, highlight, link to relevant MOCs\n\n### Book Highlights (Readwise)\n- Auto-syncs from Kindle\n- Saves to: reference/readwise/\n- Each book gets its own note\n- Highlights + my annotations\n\n### Podcasts & Videos\n- Manual capture in daily note inbox\n- Key quotes and timestamps\n- Link to relevant project/learning MOCs\n\n### Social / Twitter\n- Readwise syncs saved tweets\n- Or manual copy to daily note inbox\n\n## Processing Workflow\n1. Content arrives in inbox (daily note or clip folder)\n2. During weekly review: process inbox\n3. Add links to relevant MOCs\n4. Add tags for findability\n5. Extract key insights to permanent notes\n\n## Folder Structure for Captures\n```\nreference/\n  web-clips/     â Web Clipper output\n  readwise/      â Readwise sync\n  pdfs/          â Saved PDFs\n```\n",
+    verify: (text) => {
+      const sources = ['web','book','kindle','readwise','podcast','article','clip'].filter(s => text.toLowerCase().includes(s));
+      const hasWorkflow = /process|workflow|pipeline|review/i.test(text);
+      if (sources.length >= 3 && hasWorkflow) return { pass: true, msg: `Capture pipeline: ${sources.length} content sources with a processing workflow!` };
+      return { pass: false, msg: "Describe 3+ content sources and a processing workflow." };
+    }
+  }
+];
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// STATE
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+let currentLesson=null, completedLessons=new Set();
+try{const s=localStorage.getItem('obs-l5-progress');if(s)completedLessons=new Set(JSON.parse(s))}catch(e){}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// SIDEBAR
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function buildLessonList(){
+  let html='',sec='';
+  lessons.forEach((l,i)=>{
+    if(l.section!==sec){sec=l.section;html+=`<div class="lesson-section-title">${sec}</div>`}
+    html+=`<div class="lesson-item ${currentLesson===i?'active':''} ${completedLessons.has(l.id)?'completed':''}" onclick="loadLesson(${i})"><div class="lesson-check">${completedLessons.has(l.id)?'\u2713':''}</div><span class="plugin-icon">${l.icon}</span><span>${l.title}</span></div>`;
+  });
+  document.getElementById('lessonList').innerHTML=html;
+  const t=lessons.length,d=completedLessons.size;
+  document.getElementById('progressFill').style.width=Math.round(d/t*100)+'%';
+  document.getElementById('progressText').textContent=`${d} / ${t} completed`;
+  localStorage.setItem('obs-l5-progress',JSON.stringify([...completedLessons]));
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// DEMO RENDERERS
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+const communityPlugins = [
+  { name:"Dataview", author:"Michael Brenan", desc:"Complex data queries over your vault. Create tables, lists, and task views with a query language.", downloads:"5.2M", icon:"\uD83D\uDCCA", tier:"essential" },
+  { name:"Templater", author:"SilentVoid", desc:"Advanced template engine with dynamic commands, dates, prompts, and JavaScript execution.", downloads:"4.1M", icon:"\u2699\uFE0F", tier:"essential" },
+  { name:"Calendar", author:"Liam Cain", desc:"Visual calendar for daily notes navigation. Click any day to open or create that note.", downloads:"3.8M", icon:"\uD83D\uDCC5", tier:"essential" },
+  { name:"Omnisearch", author:"Simon Cambier", desc:"Smarter, faster vault-wide search with fuzzy matching and better result ranking.", downloads:"1.2M", icon:"\uD83D\uDD0E", tier:"essential" },
+  { name:"Linter", author:"Victor Tao", desc:"Auto-format markdown on save. Fixes spacing, YAML, trailing whitespace, and more.", downloads:"980K", icon:"\u2728", tier:"essential" },
+  { name:"Tasks", author:"Clare Macrae", desc:"Task management across your vault. Due dates, priorities, recurrence, and powerful queries.", downloads:"2.8M", icon:"\u2705", tier:"productivity" },
+  { name:"Kanban", author:"Matthew Meyers", desc:"Drag-and-drop kanban boards stored as markdown files.", downloads:"2.1M", icon:"\uD83D\uDCCB", tier:"productivity" },
+  { name:"Periodic Notes", author:"Liam Cain", desc:"Weekly, monthly, quarterly, and yearly notes with templates.", downloads:"1.5M", icon:"\uD83D\uDD04", tier:"productivity" },
+  { name:"Projects", author:"Marcus Olsson", desc:"Project management views: table, board, calendar, gallery.", downloads:"620K", icon:"\uD83D\uDCC1", tier:"productivity" },
+  { name:"QuickAdd", author:"Christian Bager Bach Houmann", desc:"Rapid capture: add tasks, create notes from templates, run macros.", downloads:"1.8M", icon:"\u26A1", tier:"productivity" },
+  { name:"Excalidraw", author:"Zsolt Viczian", desc:"Full hand-drawn diagram editor embedded in Obsidian.", downloads:"2.4M", icon:"\uD83C\uDFA8", tier:"visual" },
+  { name:"Mind Map", author:"Mark", desc:"Auto-generate mind maps from note headings.", downloads:"420K", icon:"\uD83E\uDDE0", tier:"visual" },
+  { name:"Database Folder", author:"RafaelGB", desc:"Notion-like database tables inside your vault.", downloads:"780K", icon:"\uD83D\uDDC3", tier:"visual" },
+  { name:"Longform", author:"Kevin Barrett", desc:"Writing projects: novels, long articles with scene management.", downloads:"340K", icon:"\uD83D\uDCD6", tier:"writing" },
+  { name:"Pandoc", author:"Oliver Balfour", desc:"Export notes to PDF, Word, EPUB, and more.", downloads:"450K", icon:"\uD83D\uDCC4", tier:"writing" },
+  { name:"Obsidian Git", author:"Vinzent", desc:"Auto-commit and push vault to GitHub/GitLab on interval.", downloads:"2.9M", icon:"\uD83D\uDD00", tier:"integration" },
+  { name:"Readwise", author:"Readwise", desc:"Sync highlights from Kindle, articles, podcasts into vault.", downloads:"680K", icon:"\uD83D\uDCDA", tier:"integration" },
+  { name:"Web Clipper", author:"Obsidian", desc:"Browser extension: save web pages as markdown notes.", downloads:"520K", icon:"\uD83C\uDF10", tier:"integration" },
+  { name:"Advanced URI", author:"Vinzent", desc:"Deep link to anything in your vault from external apps.", downloads:"890K", icon:"\uD83D\uDD17", tier:"integration" }
+];
+
+function renderDemo(type) {
+  const area = document.getElementById('demoArea');
+  area.style.padding = '20px 24px';
+  document.getElementById('demoLabel').textContent = {
+    browser:'Plugin Browser', dataview:'Dataview Query Engine', templater:'Templater Preview',
+    calendar:'Calendar View', kanban:'Kanban Board', tasks:'Tasks Aggregation',
+    'info-linter':'Reference', 'info-periodic':'Reference', 'info-visual':'Reference',
+    'info-git':'Reference', 'info-capture':'Reference'
+  }[type] || 'Demo';
+
+  if (type === 'browser') {
+    let html = '<div style="margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap">';
+    ['All','Essential','Productivity','Visual','Writing','Integration'].forEach((t,i) => {
+      const tier = t.toLowerCase();
+      html += `<span class="task-filter ${i===0?'active':''}" onclick="filterPlugins(this,'${tier}')">${t}</span>`;
+    });
+    html += '</div><div id="pluginCards">';
+    communityPlugins.forEach(p => {
+      const tierClass = `tier-${p.tier}`;
+      html += `<div class="plugin-card" data-tier="${p.tier}"><div class="pc-top"><span class="pc-icon">${p.icon}</span><div><span class="pc-name">${p.name}</span><span class="pc-author">${p.author}</span></div><span class="pc-tier ${tierClass}">${p.tier}</span></div><div class="pc-desc">${p.desc}</div><div class="pc-stats"><span>\u2B07 ${p.downloads}</span></div></div>`;
+    });
+    html += '</div>';
+    area.innerHTML = html;
+  }
+  else if (type === 'dataview') {
+    area.innerHTML = `<div style="margin-bottom:8px;font-size:13px;color:var(--text-secondary)">Try Dataview queries against the simulated vault:</div>
+    <select class="dv-query-input" id="dvQuerySelect" onchange="runDataviewQuery(this.value)" style="cursor:pointer">
+      <option value="">-- Select a query --</option>
+      <option value="table-projects">TABLE: All Projects</option>
+      <option value="table-active">TABLE: Active Projects</option>
+      <option value="list-mocs">LIST: All MOCs</option>
+      <option value="list-recent">LIST: Created This Month</option>
+      <option value="task-undone">TASK: All Uncompleted Tasks</option>
+      <option value="task-due">TASK: Tasks With Due Dates</option>
+      <option value="table-all">TABLE: All Notes by Type</option>
+    </select>
+    <div id="dvResults"></div>`;
+  }
+  else if (type === 'templater') {
+    area.innerHTML = `<div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">See how Templater resolves template variables:</div>
+    <div style="margin-bottom:8px;font-size:12px;font-weight:600;color:var(--blue)">Template (what you write):</div>
+    <div class="tmpl-output" style="margin-bottom:16px">---\ndate: <span class="tmpl-var">&lt;% tp.date.now("YYYY-MM-DD") %&gt;</span>\nday: <span class="tmpl-var">&lt;% tp.date.now("dddd") %&gt;</span>\nmood: <span class="tmpl-var">&lt;% tp.system.prompt("How are you feeling?") %&gt;</span>\n---\n# <span class="tmpl-var">&lt;% tp.date.now("dddd, MMMM D, YYYY") %&gt;</span>\n\nYesterday: [[<span class="tmpl-var">&lt;% tp.date.yesterday("YYYY-MM-DD") %&gt;</span>]]\nTomorrow: [[<span class="tmpl-var">&lt;% tp.date.tomorrow("YYYY-MM-DD") %&gt;</span>]]\n\n## Tasks\n- [ ] <span class="tmpl-var">&lt;% tp.file.cursor() %&gt;</span></div>
+    <div style="margin-bottom:8px;font-size:12px;font-weight:600;color:var(--green)">Resolved (what you get):</div>
+    <div class="tmpl-output">---\ndate: <span class="tmpl-resolved">2026-03-24</span>\nday: <span class="tmpl-resolved">Tuesday</span>\nmood: <span class="tmpl-resolved">productive</span>\n---\n# <span class="tmpl-resolved">Tuesday, March 24, 2026</span>\n\nYesterday: [[<span class="tmpl-resolved">2026-03-23</span>]]\nTomorrow: [[<span class="tmpl-resolved">2026-03-25</span>]]\n\n## Tasks\n- [ ] <span class="tmpl-resolved">|</span> <span style="font-size:10px;color:var(--text-muted)">&larr; cursor placed here</span></div>`;
+  }
+  else if (type === 'calendar') {
+    const noteDays = [1,3,5,7,8,10,12,14,15,17,19,20,21,22,24];
+    let html = '<div class="cal-month">\u2190 March 2026 \u2192</div>';
+    html += '<div class="calendar-grid">';
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => html += `<div class="cal-header">${d}</div>`);
+    // March 2026 starts on Sunday (day 0), so offset = 6 for Mon start
+    for (let i=0;i<6;i++) html += `<div class="cal-day other-month">${23+i}</div>`;
+    for (let d=1;d<=31;d++) {
+      const isToday = d===24;
+      const hasNote = noteDays.includes(d);
+      html += `<div class="cal-day ${isToday?'today':''} ${hasNote?'has-note':''}" onclick="showToast('${hasNote?'Open':'Create'}: Daily Note 2026-03-${String(d).padStart(2,'0')}','info')">${d}</div>`;
+    }
+    html += '</div>';
+    html += '<div style="margin-top:16px;display:flex;gap:16px;font-size:11px;color:var(--text-muted)"><div>\u25CF <span style="color:var(--green)">Has daily note</span></div><div>\u25CF <span style="color:var(--accent)">Today</span></div><div>Click any day to open/create</div></div>';
+    area.innerHTML = html;
+  }
+  else if (type === 'kanban') {
+    const cols = {
+      'Backlog': [{t:'Research plugins',tag:'#learning'},{t:'Design folder structure',tag:'#planning'},{t:'Create weekly template',tag:'#templates'}],
+      'In Progress': [{t:'Complete Level 5',tag:'#learning',due:'Mar 25'},{t:'Configure Dataview',tag:'#setup'}],
+      'Review': [{t:'Frontmatter conventions',tag:'#docs'}],
+      'Done': [{t:'Level 1-4 completed',tag:'#learning'},{t:'Basic vault set up',tag:'#setup'},{t:'Install core plugins',tag:'#setup'}]
+    };
+    let html = '<div class="kanban-board">';
+    Object.entries(cols).forEach(([col, cards]) => {
+      const color = {Backlog:'var(--text-muted)','In Progress':'var(--blue)',Review:'var(--yellow)',Done:'var(--green)'}[col];
+      html += `<div class="kanban-col"><div class="kanban-col-header" style="color:${color}">${col}<span class="col-count">${cards.length}</span></div><div class="kanban-cards">`;
+      cards.forEach(c => {
+        html += `<div class="kanban-card"><div class="kc-title">${c.t}</div><div class="kc-tag">${c.tag}</div>${c.due?`<div class="kc-date">\uD83D\uDCC5 ${c.due}</div>`:''}</div>`;
+      });
+      html += `</div><div class="kanban-add"><input placeholder="+ Add card..." onkeydown="if(event.key==='Enter'){addKanbanCard(this,'${col}')}"></div></div>`;
+    });
+    html += '</div><div style="margin-top:8px;font-size:11px;color:var(--text-muted)">In real Obsidian, cards are draggable between columns. This board is stored as a .md file.</div>';
+    area.innerHTML = html;
+  }
+  else if (type === 'tasks') {
+    let allTasks = [];
+    vaultData.forEach(note => {
+      note.tasks.forEach(t => allTasks.push({...t, source: note.name}));
+    });
+    let html = '<div class="task-filter-bar"><span class="task-filter active" onclick="filterTasks(this,\'all\')">All</span><span class="task-filter" onclick="filterTasks(this,\'undone\')">Not Done</span><span class="task-filter" onclick="filterTasks(this,\'due\')">Has Due Date</span><span class="task-filter" onclick="filterTasks(this,\'done\')">Completed</span></div>';
+    html += '<div class="task-agg"><div class="task-agg-header">\u2705 Tasks from across your vault</div><div class="task-list" id="taskListArea">';
+    allTasks.forEach(t => {
+      html += `<div class="task-row"><input type="checkbox" ${t.done?'checked':''}><span style="color:${t.done?'var(--text-muted)':'var(--text-primary)'};${t.done?'text-decoration:line-through':''}">${t.text}</span>${t.due?`<span class="task-due">\uD83D\uDCC5 ${t.due}</span>`:''}<span class="task-source">${t.source}</span></div>`;
+    });
+    html += '</div></div>';
+    html += `<div style="font-size:11px;color:var(--text-muted)">${allTasks.length} tasks from ${vaultData.filter(n=>n.tasks.length>0).length} notes. ${allTasks.filter(t=>!t.done).length} remaining.</div>`;
+    area.innerHTML = html;
+  }
+  else {
+    // Info pages
+    const infoContent = {
+      'info-linter': '<div style="text-align:center;padding:30px"><div style="font-size:48px;margin-bottom:12px">\u2728</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Linter & Omnisearch</div><div style="font-size:12px;color:var(--text-secondary);max-width:350px;margin:0 auto">Write your formatting preferences and search strategy in the editor. These are config-heavy plugins â the notes you write become your setup guide.</div></div>',
+      'info-periodic': '<div style="text-align:center;padding:30px"><div style="font-size:48px;margin-bottom:12px">\uD83D\uDD04</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Periodic Notes + QuickAdd</div><div style="font-size:12px;color:var(--text-secondary);max-width:350px;margin:0 auto">Design your review cadence and capture workflows. These plugins are about habits, not features â your notes define your system.</div></div>',
+      'info-visual': '<div style="text-align:center;padding:30px"><div style="font-size:48px;margin-bottom:12px">\uD83C\uDFA8</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Visual Tools</div><div style="font-size:12px;color:var(--text-secondary);max-width:350px;margin:0 auto">Think about when visual representation adds value over text. Not everything needs a diagram â but some things become 10x clearer with one.</div></div>',
+      'info-git': '<div style="text-align:center;padding:30px"><div style="font-size:48px;margin-bottom:12px">\uD83D\uDD00</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Obsidian Git</div><div style="font-size:12px;color:var(--text-secondary);max-width:350px;margin:0 auto">Version control for your notes. Every edit tracked, every version recoverable. Design your backup strategy in the editor.</div></div>',
+      'info-capture': '<div style="text-align:center;padding:30px"><div style="font-size:48px;margin-bottom:12px">\uD83C\uDF10</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Content Capture Pipeline</div><div style="font-size:12px;color:var(--text-secondary);max-width:350px;margin:0 auto">Design how external knowledge flows into your vault. Web clips, book highlights, podcast notes â it all needs a path from source to permanent note.</div></div>'
+    };
+    area.innerHTML = infoContent[type] || '<div style="padding:40px;text-align:center;color:var(--text-muted)">Reference lesson â write your notes in the editor.</div>';
+  }
+}
+
+function filterPlugins(el, tier) {
+  el.parentElement.querySelectorAll('.task-filter').forEach(f => f.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.plugin-card').forEach(c => {
+    c.style.display = tier==='all' || c.dataset.tier===tier ? '' : 'none';
+  });
+}
+function filterTasks(el, filter) {
+  el.parentElement.querySelectorAll('.task-filter').forEach(f => f.classList.remove('active'));
+  el.classList.add('active');
+  // Re-render task list
+  let allTasks=[];
+  vaultData.forEach(n=>n.tasks.forEach(t=>allTasks.push({...t,source:n.name})));
+  if(filter==='undone') allTasks=allTasks.filter(t=>!t.done);
+  if(filter==='done') allTasks=allTasks.filter(t=>t.done);
+  if(filter==='due') allTasks=allTasks.filter(t=>t.due);
+  const area=document.getElementById('taskListArea');
+  if(!area) return;
+  area.innerHTML=allTasks.map(t=>`<div class="task-row"><input type="checkbox" ${t.done?'checked':''}><span style="color:${t.done?'var(--text-muted)':'var(--text-primary)'};${t.done?'text-decoration:line-through':''}">${t.text}</span>${t.due?`<span class="task-due">\uD83D\uDCC5 ${t.due}</span>`:''}<span class="task-source">${t.source}</span></div>`).join('');
+}
+function addKanbanCard(input, col) {
+  const text=input.value.trim();
+  if(!text) return;
+  const card=document.createElement('div');
+  card.className='kanban-card';
+  card.innerHTML=`<div class="kc-title">${text}</div>`;
+  input.parentElement.previousElementSibling.appendChild(card);
+  // Update count
+  const header=input.parentElement.parentElement.querySelector('.col-count');
+  header.textContent=parseInt(header.textContent)+1;
+  input.value='';
+  showToast(`Added "${text}" to ${col}`,'info');
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// DATAVIEW ENGINE (simulated)
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function runDataviewQuery(queryId) {
+  const res = document.getElementById('dvResults');
+  if (!queryId) { res.innerHTML=''; return; }
+
+  let html = '';
+  if (queryId === 'table-projects') {
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA TABLE status, priority, created FROM #project</div><div class="dv-body"><table class="dv-table"><tr><th>File</th><th>Status</th><th>Priority</th><th>Created</th></tr>`;
+    vaultData.filter(n=>n.type==='project').forEach(n => {
+      const sc = n.status==='active'?'dv-status-active':'dv-status-someday';
+      html += `<tr><td class="dv-link">${n.name}</td><td><span class="dv-status ${sc}">${n.status}</span></td><td>${n.priority||'-'}</td><td class="dv-date">${n.created}</td></tr>`;
+    });
+    html += '</table></div></div>';
+  }
+  else if (queryId === 'table-active') {
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA TABLE ... WHERE status = "active"</div><div class="dv-body"><table class="dv-table"><tr><th>File</th><th>Priority</th><th>Created</th></tr>`;
+    vaultData.filter(n=>n.status==='active').forEach(n => {
+      html += `<tr><td class="dv-link">${n.name}</td><td>${n.priority||'-'}</td><td class="dv-date">${n.created}</td></tr>`;
+    });
+    html += '</table></div></div>';
+  }
+  else if (queryId === 'list-mocs') {
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA LIST FROM #moc</div><div class="dv-body"><ul class="dv-list">`;
+    vaultData.filter(n=>n.type==='moc').forEach(n => html += `<li>\u2022 <span class="dv-link">${n.name}</span></li>`);
+    html += '</ul></div></div>';
+  }
+  else if (queryId === 'list-recent') {
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA LIST WHERE created >= "2026-03-01"</div><div class="dv-body"><ul class="dv-list">`;
+    vaultData.filter(n=>n.created>='2026-03-01').sort((a,b)=>b.created.localeCompare(a.created)).forEach(n => html += `<li>\u2022 <span class="dv-link">${n.name}</span> <span class="dv-date">${n.created}</span></li>`);
+    html += '</ul></div></div>';
+  }
+  else if (queryId === 'task-undone') {
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA TASK WHERE !completed</div><div class="dv-body">`;
+    vaultData.forEach(n => {
+      const undone = n.tasks.filter(t=>!t.done);
+      if (undone.length) {
+        html += `<div style="font-size:12px;font-weight:600;color:var(--accent);margin:8px 0 4px">${n.name}</div>`;
+        undone.forEach(t => html += `<div class="task-row"><input type="checkbox"><span>${t.text}</span>${t.due?`<span class="task-due">\uD83D\uDCC5 ${t.due}</span>`:''}</div>`);
+      }
+    });
+    html += '</div></div>';
+  }
+  else if (queryId === 'task-due') {
+    const tasksWithDue = [];
+    vaultData.forEach(n => n.tasks.filter(t=>t.due&&!t.done).forEach(t => tasksWithDue.push({...t,source:n.name})));
+    tasksWithDue.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA TASK WHERE due AND !completed SORT BY due</div><div class="dv-body">`;
+    tasksWithDue.forEach(t => html += `<div class="task-row"><input type="checkbox"><span>${t.text}</span><span class="task-due">\uD83D\uDCC5 ${t.due}</span><span class="task-source">${t.source}</span></div>`);
+    html += '</div></div>';
+  }
+  else if (queryId === 'table-all') {
+    html = `<div class="dv-result"><div class="dv-header">\uD83D\uDCCA TABLE type, tags, created SORT BY type</div><div class="dv-body"><table class="dv-table"><tr><th>File</th><th>Type</th><th>Tags</th><th>Created</th></tr>`;
+    [...vaultData].sort((a,b)=>(a.type||'').localeCompare(b.type||'')).forEach(n => {
+      html += `<tr><td class="dv-link">${n.name}</td><td>${n.type}</td><td>${n.tags.map(t=>`<span class="dv-tag">#${t}</span>`).join(' ')}</td><td class="dv-date">${n.created}</td></tr>`;
+    });
+    html += '</table></div></div>';
+  }
+  res.innerHTML = html;
+}
+
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// LESSON LOAD / VERIFY / RESET / NEXT
+// ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+function loadLesson(idx){
+  currentLesson=idx;const l=lessons[idx];
+  document.getElementById('lessonTitle').innerHTML=`${l.icon} ${l.title}`;
+  document.getElementById('lessonDesc').innerHTML=l.desc;
+  document.getElementById('taskText').innerHTML=l.task;
+  document.getElementById('taskIcon').textContent=completedLessons.has(l.id)?'\u2705':'\u270D\uFE0F';
+  document.getElementById('currentFileName').textContent=l.title+' Notes';
+  document.getElementById('editor').value=l.starter;
+  document.getElementById('resultArea').innerHTML='';
+  document.getElementById('btnVerify').style.display='inline-block';
+  document.getElementById('btnReset').style.display='inline-block';
+  document.getElementById('btnNext').style.display=completedLessons.has(l.id)?'inline-block':'none';
+  renderDemo(l.demoType);buildLessonList();
+  document.getElementById('editor').focus();
+}
+function verifyLesson(){
+  if(currentLesson===null)return;
+  const result=lessons[currentLesson].verify(document.getElementById('editor').value);
+  const area=document.getElementById('resultArea');
+  if(result.pass){area.innerHTML=`<span class="result-badge pass">\u2713 ${result.msg}</span>`;completedLessons.add(lessons[currentLesson].id);document.getElementById('taskIcon').textContent='\u2705';document.getElementById('btnNext').style.display='inline-block';showToast('Lesson completed!','success')}
+  else{area.innerHTML=`<span class="result-badge fail">\u2717 ${result.msg}</span>`}
+  buildLessonList();
+}
+function resetLesson(){if(currentLesson===null)return;document.getElementById('editor').value=lessons[currentLesson].starter;document.getElementById('resultArea').innerHTML='';renderDemo(lessons[currentLesson].demoType)}
+function nextLesson(){if(currentLesson!==null&&currentLesson<lessons.length-1)loadLesson(currentLesson+1);else showToast("Level 5 complete! You know the community plugin ecosystem.","success")}
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),2500)}
+
+document.getElementById('editor').addEventListener('input',()=>{
+  const w=document.getElementById('editor').value.trim();
+  document.getElementById('wordCount').textContent=(w?w.split(/\s+/).length:0)+' words';
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&document.activeElement.id==='editor'){e.preventDefault();const ed=document.getElementById('editor'),s=ed.selectionStart;ed.value=ed.value.substring(0,s)+'  '+ed.value.substring(ed.selectionEnd);ed.selectionStart=ed.selectionEnd=s+2}
+});
+
+buildLessonList();loadLesson(0);
+</script>
+</body>
+</html>
