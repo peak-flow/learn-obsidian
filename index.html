@@ -32,6 +32,9 @@
   .card-lessons{font-size:10px;padding:3px 8px;border-radius:10px;background:rgba(166,227,161,.1);color:var(--green);font-weight:600}
   .footer{margin-top:48px;text-align:center;font-size:12px;color:var(--muted)}
   .footer a{color:var(--accent);text-decoration:none}
+  .overview-link{display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:10px 24px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--sub);font-size:13px;font-weight:600;text-decoration:none;transition:all .2s}
+  .overview-link:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+  .overview-link span{font-size:16px}
 </style>
 </head>
 <body>
@@ -44,6 +47,7 @@
     <div class="stat"><div class="stat-num">91</div><div class="stat-label">Lessons</div></div>
     <div class="stat"><div class="stat-num">0</div><div class="stat-label">Cost</div></div>
   </div>
+  <a href="learning-path.html" class="overview-link"><span>&#128506;</span> View Full Learning Path Overview</a>
 </div>
 <div class="grid">
   <a class="card" href="level-1-tutorial.html">
